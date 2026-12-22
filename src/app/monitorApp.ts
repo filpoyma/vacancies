@@ -11,7 +11,6 @@ import { startCollector } from "../telegram/collector.ts";
 import type { Unsubscribe } from "teleproto/client/updates/composer";
 import { loadApplyAssets } from "../apply/loadApplyAssets.ts";
 import { startApplyConfirmListener } from "../apply/startConfirmListener.ts";
-import { startTelegramAutoApplyQueueWorker } from "../apply/telegramAutoApplyQueue.ts";
 import { createVacancyAnalyzer } from "../vacancy/aiAnalyzer.ts";
 import { handleRawMessage } from "../vacancy/handleRawMessage.ts";
 import { createLogger } from "../utils/logger.ts";
@@ -58,9 +57,7 @@ export async function startMonitorApplication(
     applyAssets = await loadApplyAssets(config.apply);
     const applyLog = createLogger("Apply");
     applyLog.info("Apply assets loaded");
-    if (!env.applySend.telegramSendEnabled) {
-      applyLog.warn("Telegram apply sending is disabled (TELEGRAM_SEND_ENABLE=false)");
-    }
+    applyLog.info("Telegram applications are prepared for manual send");
     if (!env.applySend.emailSendEnabled) {
       applyLog.warn("Email apply sending is disabled (EMAIL_SEND_ENABLE=false)");
     }
@@ -105,7 +102,6 @@ export async function startMonitorApplication(
 
   let stopCollector: Unsubscribe | undefined;
   let stopApplyConfirm: Unsubscribe | undefined;
-  let stopTelegramAutoApplyQueue: (() => void) | undefined;
   let acceptingMessages = true;
 
   stopCollector = await startCollector(
@@ -124,17 +120,6 @@ export async function startMonitorApplication(
   );
 
   if (config.apply.enabled && applyAssets !== undefined) {
-    stopTelegramAutoApplyQueue = await startTelegramAutoApplyQueueWorker({
-      assets: applyAssets,
-      telegramClient,
-      notificationTarget: notificationTargetId,
-      gmail: env.gmail,
-      applySend: env.applySend,
-      openRouter: env.openRouter,
-      candidateProfilePrompt: config.ai?.candidateProfilePrompt,
-      isActive: () => acceptingMessages && !shutdownController.isShuttingDown(),
-    });
-
     stopApplyConfirm = startApplyConfirmListener(
       telegramClient,
       notificationTargetId,
@@ -170,7 +155,6 @@ export async function startMonitorApplication(
 
       stopCollector?.();
       stopApplyConfirm?.();
-      stopTelegramAutoApplyQueue?.();
       await disconnectTelegramClient(telegramClient);
       await disconnectDatabase();
 

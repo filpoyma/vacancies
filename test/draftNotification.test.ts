@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   formatApplyDraftAppend,
-  formatApplyQueuedAppend,
+  formatTelegramManualApplyAppend,
 } from "../src/apply/draftNotification.ts";
 
 describe("formatApplyDraftAppend", () => {
@@ -28,14 +28,13 @@ describe("formatApplyDraftAppend", () => {
   });
 });
 
-describe("formatApplyQueuedAppend", () => {
-  it("says the application is queued", () => {
-    const text = formatApplyQueuedAppend(
+describe("formatTelegramManualApplyAppend", () => {
+  it("asks to send the Telegram application manually", () => {
+    const text = formatTelegramManualApplyAppend(
       { channel: "telegram", recipient: "@hr_user" },
       "frontend",
-      "/send",
     );
-    assert.match(text, /в очереди/);
-    assert.match(text, /\/send/);
+    assert.match(text, /Telegram @hr_user/);
+    assert.match(text, /отправьте рекрутеру сами/);
   });
 });

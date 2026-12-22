@@ -62,7 +62,11 @@ describe("handleConfirmCommandMessage", () => {
 
   it("replies already sent for sent status", async () => {
     const sentMessages: string[] = [];
-    const pending = createPending({ status: "sent" });
+    const pending = createPending({
+      status: "sent",
+      channel: "email",
+      recipient: "hr@company.com",
+    });
     const services: IConfirmCommandServices = {
       findPendingByDraftMessage: async () => pending,
       claimApplicationForManualSend: async () => pending,
@@ -88,9 +92,45 @@ describe("handleConfirmCommandMessage", () => {
     assert.deepEqual(sentMessages, ["Уже отправлено"]);
   });
 
+  it("does not send Telegram applications on confirm", async () => {
+    let executed = false;
+    const sentMessages: string[] = [];
+    const pending = createPending({ status: "pending", channel: "telegram" });
+    const services: IConfirmCommandServices = {
+      findPendingByDraftMessage: async () => pending,
+      claimApplicationForManualSend: async () => pending,
+      executePendingApplication: async () => {
+        executed = true;
+      },
+    };
+
+    await handleConfirmCommandMessage(
+      "/send",
+      42,
+      {
+        ...baseDeps,
+        telegramClient: {
+          sendMessage: async (
+            _target: unknown,
+            params: { message: string },
+          ) => {
+            sentMessages.push(params.message);
+          },
+        } as never,
+      },
+      services,
+    );
+    assert.equal(executed, false);
+    assert.match(sentMessages[0] ?? "", /отправьте сами/);
+  });
+
   it("executes pending application on confirm", async () => {
     let executed = false;
-    const pending = createPending({ status: "pending" });
+    const pending = createPending({
+      status: "pending",
+      channel: "email",
+      recipient: "hr@company.com",
+    });
     const services: IConfirmCommandServices = {
       findPendingByDraftMessage: async () => pending,
       claimApplicationForManualSend: async () => pending,
@@ -105,7 +145,11 @@ describe("handleConfirmCommandMessage", () => {
 
   it("sends a queued application on confirm", async () => {
     let executed = false;
-    const pending = createPending({ status: "queued" });
+    const pending = createPending({
+      status: "queued",
+      channel: "email",
+      recipient: "hr@company.com",
+    });
     const services: IConfirmCommandServices = {
       findPendingByDraftMessage: async () => pending,
       claimApplicationForManualSend: async () => pending,

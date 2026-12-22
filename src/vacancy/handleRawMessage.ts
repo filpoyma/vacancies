@@ -3,15 +3,11 @@ import type { EntityLike } from "teleproto/define";
 import {
   formatApplyAutoNoticeAppend,
   formatApplyDraftAppend,
-  formatApplyQueuedAppend,
+  formatTelegramManualApplyAppend,
 } from "../apply/draftNotification.ts";
-import { isTelegramAutoApplyAllowed } from "../apply/telegramAutoApplyRateLimit.ts";
-import { enqueueTelegramAutoApply } from "../apply/telegramAutoApplyQueue.ts";
 import { extractApplyTarget } from "../apply/extractApplyTarget.ts";
-import {
-  createPendingApplication,
-  hasQueuedTelegramAutoApply,
-} from "../apply/pendingApplicationStore.ts";
+import { createPendingApplication } from "../apply/pendingApplicationStore.ts";
+import { prepareTelegramManualApply } from "../apply/prepareTelegramManualApply.ts";
 import {
   resolveApplyProfile,
   type IApplyProfileDecision,
@@ -107,7 +103,6 @@ export async function handleRawMessage(
   let messageAppend: string | undefined;
   let applyTarget: IApplyTarget | undefined;
   let profileDecision: IApplyProfileDecision | undefined;
-  let telegramAutoApplyQueued = false;
 
   if (deps.applyConfig.enabled && deps.applyAssets !== undefined) {
     applyTarget = extractApplyTarget(
@@ -117,15 +112,7 @@ export async function handleRawMessage(
     );
 
     if (applyTarget !== undefined) {
-      if (
-        applyTarget.channel === "telegram" &&
-        !deps.applySend.telegramSendEnabled
-      ) {
-        applyLog.warn(
-          "Telegram apply skipped: TELEGRAM_SEND_ENABLE=false",
-        );
-        applyTarget = undefined;
-      } else if (applyTarget.channel === "email" && !deps.applySend.emailSendEnabled) {
+      if (applyTarget.channel === "email" && !deps.applySend.emailSendEnabled) {
         applyLog.warn("Email apply skipped: EMAIL_SEND_ENABLE=false");
         applyTarget = undefined;
       } else if (applyTarget.channel === "email" && !deps.gmail.enabled) {
@@ -135,28 +122,13 @@ export async function handleRawMessage(
         applyTarget = undefined;
       } else {
         profileDecision = resolveApplyProfile(parsed.title, parsed.description);
-        const wouldAutoApply = profileDecision.confidence === "certain";
-        if (wouldAutoApply && applyTarget.channel === "telegram") {
-          const queueBusy =
-            (await hasQueuedTelegramAutoApply()) ||
-            !(await isTelegramAutoApplyAllowed());
-          telegramAutoApplyQueued = true;
-          if (queueBusy) {
-            applyLog.info(
-              "Telegram auto-apply queued: rate limit is once per hour",
-            );
-            messageAppend = formatApplyQueuedAppend(
-              applyTarget,
-              profileDecision.profile,
-              deps.applyConfig.confirmCommand,
-            );
-          } else {
-            messageAppend = formatApplyAutoNoticeAppend(
-              applyTarget,
-              profileDecision.profile,
-            );
-          }
+        if (applyTarget.channel === "telegram") {
+          messageAppend = formatTelegramManualApplyAppend(
+            applyTarget,
+            profileDecision.profile,
+          );
         } else {
+          const wouldAutoApply = profileDecision.confidence === "certain";
           messageAppend = wouldAutoApply
             ? formatApplyAutoNoticeAppend(
                 applyTarget,
@@ -210,19 +182,33 @@ export async function handleRawMessage(
       applyLog.info(`Apply draft registered (message ${messageId})`);
     };
 
-    if (profileDecision.confidence === "ambiguous") {
-      await registerPendingForConfirm();
+    if (applyTarget.channel === "telegram") {
+      try {
+        await prepareTelegramManualApply({
+          telegramClient: deps.telegramClient,
+          notificationTarget: deps.notificationTargetId,
+          replyToMessageId: messageId,
+          recipient: applyTarget.recipient,
+          profile: profileDecision.profile,
+          profileAmbiguous: profileDecision.confidence === "ambiguous",
+          vacancyTitle: parsed.title,
+          vacancyUrl,
+          vacancyDescription: parsed.description,
+          assets: deps.applyAssets,
+          openRouter: deps.openRouter,
+          candidateProfilePrompt: deps.candidateProfilePrompt,
+        });
+        applyLog.info(
+          `Telegram apply pack prepared for ${applyTarget.recipient} (message ${messageId})`,
+        );
+      } catch (error: unknown) {
+        applyLog.error("Failed to prepare Telegram apply pack", error);
+      }
       return;
     }
 
-    if (telegramAutoApplyQueued) {
-      await enqueueTelegramAutoApply(async () => {
-        await createPendingApplication({
-          ...pendingInput,
-          status: "queued",
-        });
-      });
-      applyLog.info(`Telegram auto-apply queued (message ${messageId})`);
+    if (profileDecision.confidence === "ambiguous") {
+      await registerPendingForConfirm();
       return;
     }
 

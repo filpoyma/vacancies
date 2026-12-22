@@ -6,6 +6,7 @@ import { createLogger } from "../utils/logger.ts";
 import { extractApplyTargetFromText } from "./extractApplyTarget.ts";
 import { fetchNotificationReplyContext } from "./notificationReplyContext.ts";
 import type { IParsedSendToCommand } from "./parseSendToCommand.ts";
+import { prepareTelegramManualApply } from "./prepareTelegramManualApply.ts";
 import { sendApplyForVacancy } from "./sendApplyForVacancy.ts";
 import type { IResolvedApplyAssets } from "./types.ts";
 
@@ -107,6 +108,45 @@ export async function handleSendToCommand(
       replyToMsgId,
       "Gmail SMTP не настроен (GMAIL_APP_PASSWORD)",
     );
+    return;
+  }
+
+  if (command.channel === "telegram") {
+    if (replyToMsgId === undefined) {
+      await replyStatus(
+        deps.telegramClient,
+        deps.notificationTarget,
+        undefined,
+        "Для Telegram ответьте на сообщение с вакансией — бот соберёт текст и резюме, отправите сами",
+      );
+      return;
+    }
+
+    try {
+      await prepareTelegramManualApply({
+        telegramClient: deps.telegramClient,
+        notificationTarget: deps.notificationTarget,
+        replyToMessageId: replyToMsgId,
+        recipient,
+        profile: command.profile,
+        vacancyTitle,
+        vacancyUrl,
+        vacancyDescription,
+        assets: deps.assets,
+        openRouter: deps.openRouter,
+        candidateProfilePrompt: deps.candidateProfilePrompt,
+      });
+      log.info(`Telegram apply pack prepared for ${recipient} (${command.profile})`);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      log.error("Telegram apply pack failed", error);
+      await replyStatus(
+        deps.telegramClient,
+        deps.notificationTarget,
+        replyToMsgId,
+        `Ошибка: ${message}`,
+      );
+    }
     return;
   }
 

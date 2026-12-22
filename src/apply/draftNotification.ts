@@ -20,6 +20,19 @@ export function formatApplyAutoNoticeAppend(
   ].join("\n");
 }
 
+export function formatTelegramManualApplyAppend(
+  target: IApplyTarget,
+  profile: TApplyProfileId,
+): string {
+  const profileLabel = formatProfileLabel(profile);
+  return [
+    "",
+    "———",
+    `Отклик: Telegram ${target.recipient} | профиль ${profileLabel}`,
+    "Текст и резюме собраны ниже — отправьте рекрутеру сами",
+  ].join("\n");
+}
+
 export function formatApplyDraftAppend(
   target: IApplyTarget,
   profile: TApplyProfileId,
@@ -37,7 +50,7 @@ export function formatApplyDraftAppend(
     "———",
     `Отклик: ${recipientLabel} | профиль ${profileLabel}`,
     `Ответьте ${confirmCommand} на это сообщение, чтобы отправить CV + письмо`,
-    "Или: /sendto @user|email@host|email frontend|fullstack",
+    "Или: /sendto email@host|email frontend|fullstack",
   ];
 
   if (note !== undefined && note.trim() !== "") {
@@ -47,22 +60,3 @@ export function formatApplyDraftAppend(
   return lines.join("\n");
 }
 
-export function formatApplyQueuedAppend(
-  target: IApplyTarget,
-  profile: TApplyProfileId,
-  confirmCommand: string,
-): string {
-  const profileLabel = formatProfileLabel(profile);
-  const recipientLabel =
-    target.channel === "telegram"
-      ? `Telegram ${target.recipient}`
-      : `email ${target.recipient}`;
-
-  return [
-    "",
-    "———",
-    `Отклик: ${recipientLabel} | профиль ${profileLabel}`,
-    "Автоотклик в Telegram не чаще раза в час — заявка в очереди и уйдёт автоматически",
-    `Можно отправить раньше: ответьте ${confirmCommand} на это сообщение`,
-  ].join("\n");
-}

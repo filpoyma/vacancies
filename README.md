@@ -46,7 +46,7 @@ Fill in `.env` (see below). Application settings (sources, filters) live in [`co
 | `LOG_PRETTY` | No | Set `true` for human-readable dev logs (used by `npm run dev`) |
 | `GMAIL_USER` | No | Sender for email applications (default `filpoyma@gmail.com`) |
 | `GMAIL_APP_PASSWORD` | No | [Google App Password](https://myaccount.google.com/apppasswords) for SMTP; required for email apply |
-| `TELEGRAM_SEND_ENABLE` | No | `true` / `false` — disable Telegram applications (auto, `/send`, `/sendto`) when `false` |
+| `TELEGRAM_SEND_ENABLE` | No | Kept for compatibility; Telegram recruiter DMs are not sent by the worker |
 | `EMAIL_SEND_ENABLE` | No | `true` / `false` — disable email applications when `false` |
 
 **Never commit** `.env` or `data/session/` — they are in `.gitignore`. The Telegram session is equivalent to your account login.
@@ -111,11 +111,16 @@ Expected logs (scopes):
 
 When a new relevant vacancy arrives: parser → matcher → MongoDB → notification to **«Сохраненные вакансии»** (only for **new** + **above threshold** vacancies).
 
-If the post contains a Telegram `@contact` or email and `apply.enabled` is true, the worker picks Frontend vs Fullstack from the vacancy text. When the role is **unambiguous**, the application is sent automatically; when **ambiguous**, the notification asks you to reply **`/send`** on that message to confirm. Before sending, the cover letter is adapted to the vacancy with OpenRouter when `OPENROUTER_API_KEY` is set; if adaptation fails, the base letter is sent. Telegram auto-apply is limited to **once per hour**; extra matches stay in a queue and are sent later, one per hour. Email apply requires `GMAIL_APP_PASSWORD` in `.env`.
+If the post contains a Telegram `@contact` or email and `apply.enabled` is true, the worker picks Frontend vs Fullstack from the vacancy text.
 
-Manual send on a vacancy message in **«Сохраненные вакансии»** (reply to the notification):
+- **Telegram:** the bot does **not** message the recruiter. Under the vacancy it posts a ready-to-copy letter and the matching PDF so you can send them yourself.
+- **Email:** when the role is **unambiguous**, the application is sent automatically; when **ambiguous**, reply **`/send`** on that message to confirm. Email apply requires `GMAIL_APP_PASSWORD` in `.env`.
 
-- `/sendto @username frontend` or `fullstack` — CV + cover letter to Telegram
+Before sending or preparing a letter, it is adapted to the vacancy with OpenRouter when `OPENROUTER_API_KEY` is set; if adaptation fails, the base letter is used.
+
+Manual commands in **«Сохраненные вакансии»** (reply to the notification):
+
+- `/sendto @username frontend` or `fullstack` — prepare Telegram text + PDF under the vacancy (no auto-send)
 - `/sendto you@example.com frontend` or `fullstack` — CV + cover letter to that email
 - `/sendto email frontend` or `fullstack` — to the email found in that vacancy message (reply required)
 - Invalid `/sendto …` gets a usage reply instead of being ignored

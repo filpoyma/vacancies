@@ -89,6 +89,16 @@ export async function handleConfirmCommandMessage(
     return;
   }
 
+  if (pending.channel === "telegram") {
+    await replyStatus(
+      deps.telegramClient,
+      deps.notificationTarget,
+      replyToMsgId,
+      "Отклик в Telegram бот больше не отправляет. Скопируйте текст и резюме из сообщений под вакансией и отправьте сами.",
+    );
+    return;
+  }
+
   if (pending.status === "sent") {
     await replyStatus(
       deps.telegramClient,
@@ -144,16 +154,11 @@ export async function handleConfirmCommandMessage(
       deps.candidateProfilePrompt,
     );
 
-    const channelLabel =
-      pending.channel === "telegram"
-        ? pending.recipient
-        : pending.recipient;
-
     await replyStatus(
       deps.telegramClient,
       deps.notificationTarget,
       replyToMsgId,
-      `Отправлено: ${channelLabel}`,
+      `Отправлено: ${pending.recipient}`,
     );
     log.info("Application sent");
   } catch (error: unknown) {
