@@ -1,5 +1,6 @@
 import type { TelegramClient } from "teleproto";
 import type { EntityLike } from "teleproto/define";
+import { extractVacancyUrlFromText } from "./formatApplyHeader.ts";
 import { findPendingByDraftMessage } from "./pendingApplicationStore.ts";
 
 function stripHtml(text: string): string {
@@ -48,6 +49,7 @@ function inferTitleFromNotificationText(messageText: string): string | undefined
 export interface INotificationReplyContext {
   messageText: string;
   vacancyTitle?: string;
+  vacancyUrl?: string;
 }
 
 export async function fetchNotificationReplyContext(
@@ -70,6 +72,10 @@ export async function fetchNotificationReplyContext(
     pending?.vacancyTitle?.trim() ||
     inferTitleFromNotificationText(messageText) ||
     undefined;
+  const vacancyUrl =
+    pending?.vacancyUrl?.trim() ||
+    extractVacancyUrlFromText(messageText) ||
+    undefined;
 
-  return { messageText, vacancyTitle };
+  return { messageText, vacancyTitle, vacancyUrl };
 }

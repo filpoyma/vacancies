@@ -1,6 +1,7 @@
 import type { TelegramClient } from "teleproto";
-import type { IApplySendEnv, IGmailEnv } from "../config/env.ts";
+import type { IApplySendEnv, IGmailEnv, IOpenRouterEnv } from "../config/env.ts";
 import type { IPendingApplicationDoc } from "../models/PendingApplication.ts";
+import Vacancy from "../models/Vacancy.ts";
 import {
   markPendingApplicationFailed,
   markPendingApplicationSent,
@@ -14,17 +15,25 @@ export async function executePendingApplication(
   telegramClient: TelegramClient,
   gmail: IGmailEnv,
   applySend: IApplySendEnv,
+  openRouter: IOpenRouterEnv,
+  candidateProfilePrompt?: string,
 ): Promise<void> {
+  const vacancy = await Vacancy.findById(pending.vacancyId);
+
   try {
     await sendApplyForVacancy({
       channel: pending.channel,
       recipient: pending.recipient,
       profile: pending.profile,
-      vacancyTitle: pending.vacancyTitle ?? undefined,
+      vacancyTitle: pending.vacancyTitle ?? vacancy?.title ?? undefined,
+      vacancyUrl: pending.vacancyUrl ?? vacancy?.url ?? undefined,
+      vacancyDescription: vacancy?.description,
       assets,
       telegramClient,
       gmail,
       applySend,
+      openRouter,
+      candidateProfilePrompt,
     });
 
     await markPendingApplicationSent(pending._id);

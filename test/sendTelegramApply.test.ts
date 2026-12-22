@@ -12,6 +12,16 @@ describe("formatTelegramApplyMessage", () => {
     assert.match(text, /Здравствуйте/);
   });
 
+  it("includes vacancy title and url in the header", () => {
+    const text = formatTelegramApplyMessage(
+      "Здравствуйте",
+      "Senior React Developer",
+      "https://t.me/jobs/12",
+    );
+    assert.match(text, /^Вакансия: Senior React Developer\nhttps:\/\/t.me\/jobs\/12/);
+    assert.match(text, /Здравствуйте/);
+  });
+
   it("leaves cover letter unchanged when title is missing", () => {
     assert.equal(formatTelegramApplyMessage("Hello"), "Hello");
   });

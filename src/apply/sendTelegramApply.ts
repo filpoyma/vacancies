@@ -1,4 +1,5 @@
 import type { TelegramClient } from "teleproto";
+import { formatTelegramApplyHeader } from "./formatApplyHeader.ts";
 
 /** Telegram media captions are limited to 1024 characters. */
 const TELEGRAM_CAPTION_MAX = 1024;
@@ -7,12 +8,13 @@ const RESUME_FILE_CAPTION = "Резюме";
 export function formatTelegramApplyMessage(
   coverLetterText: string,
   vacancyTitle?: string,
+  vacancyUrl?: string,
 ): string {
-  const title = vacancyTitle?.trim();
-  if (title === undefined || title === "") {
+  const header = formatTelegramApplyHeader({ vacancyTitle, vacancyUrl });
+  if (header === undefined) {
     return coverLetterText;
   }
-  return `Вакансия: ${title}\n\n${coverLetterText}`;
+  return `${header}\n\n${coverLetterText}`;
 }
 
 export function formatTelegramResumeCaption(vacancyTitle?: string): string {
@@ -33,8 +35,13 @@ export async function sendTelegramApply(
   coverLetterText: string,
   resumeAbsolutePath: string,
   vacancyTitle?: string,
+  vacancyUrl?: string,
 ): Promise<void> {
-  const message = formatTelegramApplyMessage(coverLetterText, vacancyTitle);
+  const message = formatTelegramApplyMessage(
+    coverLetterText,
+    vacancyTitle,
+    vacancyUrl,
+  );
 
   await client.sendMessage(recipient, {
     message,

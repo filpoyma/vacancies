@@ -1,6 +1,11 @@
 import mongoose, { Schema, type InferSchemaType, type Types } from "mongoose";
 
-export type TPendingApplicationStatus = "pending" | "sent" | "failed";
+export type TPendingApplicationStatus =
+  | "pending"
+  | "queued"
+  | "sending"
+  | "sent"
+  | "failed";
 export type TPendingApplicationChannel = "telegram" | "email";
 export type TPendingApplicationProfile = "frontend" | "fullstack";
 
@@ -50,7 +55,13 @@ const pendingApplicationSchema = new Schema(
     },
     status: {
       type: String,
-      enum: ["pending", "sent", "failed"] satisfies TPendingApplicationStatus[],
+      enum: [
+        "pending",
+        "queued",
+        "sending",
+        "sent",
+        "failed",
+      ] satisfies TPendingApplicationStatus[],
       default: "pending",
     },
     error: {
@@ -70,6 +81,8 @@ pendingApplicationSchema.index(
   { notificationChatId: 1, draftMessageId: 1 },
   { unique: true },
 );
+
+pendingApplicationSchema.index({ status: 1, channel: 1, createdAt: 1 });
 
 export type TPendingApplication = InferSchemaType<typeof pendingApplicationSchema>;
 

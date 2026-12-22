@@ -1,9 +1,12 @@
 import type { TelegramClient } from "teleproto";
 import type { EntityLike } from "teleproto/define";
-import type { IApplySendEnv, IGmailEnv } from "../config/env.ts";
+import type { IApplySendEnv, IGmailEnv, IOpenRouterEnv } from "../config/env.ts";
 import { createLogger } from "../utils/logger.ts";
 import { executePendingApplication } from "./executePendingApplication.ts";
-import { findPendingByDraftMessage } from "./pendingApplicationStore.ts";
+import {
+  claimApplicationForManualSend,
+  findPendingByDraftMessage,
+} from "./pendingApplicationStore.ts";
 import type { IPendingApplicationDoc } from "../models/PendingApplication.ts";
 import type { IResolvedApplyAssets } from "./types.ts";
 
@@ -18,15 +21,19 @@ export interface IConfirmCommandDeps {
   telegramClient: TelegramClient;
   gmail: IGmailEnv;
   applySend: IApplySendEnv;
+  openRouter: IOpenRouterEnv;
+  candidateProfilePrompt?: string;
 }
 
 export interface IConfirmCommandServices {
   findPendingByDraftMessage: typeof findPendingByDraftMessage;
+  claimApplicationForManualSend: typeof claimApplicationForManualSend;
   executePendingApplication: typeof executePendingApplication;
 }
 
 const defaultServices: IConfirmCommandServices = {
   findPendingByDraftMessage,
+  claimApplicationForManualSend,
   executePendingApplication,
 };
 
@@ -92,6 +99,27 @@ export async function handleConfirmCommandMessage(
     return;
   }
 
+  if (pending.status === "sending") {
+    await replyStatus(
+      deps.telegramClient,
+      deps.notificationTarget,
+      replyToMsgId,
+      "Отклик уже отправляется",
+    );
+    return;
+  }
+
+  const claimed = await services.claimApplicationForManualSend(pending._id);
+  if (claimed === null) {
+    await replyStatus(
+      deps.telegramClient,
+      deps.notificationTarget,
+      replyToMsgId,
+      "Отклик уже отправляется или уже обработан",
+    );
+    return;
+  }
+
   if (pending.status === "failed") {
     await replyStatus(
       deps.telegramClient,
@@ -107,11 +135,13 @@ export async function handleConfirmCommandMessage(
 
   try {
     await services.executePendingApplication(
-      pending as IPendingApplicationDoc,
+      claimed as IPendingApplicationDoc,
       deps.assets,
       deps.telegramClient,
       deps.gmail,
       deps.applySend,
+      deps.openRouter,
+      deps.candidateProfilePrompt,
     );
 
     const channelLabel =

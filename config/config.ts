@@ -280,6 +280,16 @@ export const config: IAppConfig = {
         name: "Работа в Сколково",
         username: "jobskolkovo",
       },
+      {
+        id: "-1002353007978",
+        name: "IT Вакансии (ITerritory)",
+        username: "recrytingIT",
+      },
+      {
+        id: "-1001110946746",
+        name: "JavaScript Jobs — вакансии и резюме",
+        username: "javascript_jobs_feed",
+      },
     ],
   },
 

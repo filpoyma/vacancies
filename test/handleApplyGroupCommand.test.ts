@@ -28,6 +28,7 @@ describe("handleApplyGroupCommand", () => {
       } as never,
       gmail: { user: "x@y.z", appPassword: undefined, enabled: false },
       applySend: { telegramSendEnabled: true, emailSendEnabled: true },
+      openRouter: { model: "test", enabled: false },
     };
 
     await handleApplyGroupCommand("/sendto not-an-email frontend", 10, deps);

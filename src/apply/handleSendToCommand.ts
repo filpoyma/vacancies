@@ -1,6 +1,6 @@
 import type { TelegramClient } from "teleproto";
 import type { EntityLike } from "teleproto/define";
-import type { IApplySendEnv, IGmailEnv } from "../config/env.ts";
+import type { IApplySendEnv, IGmailEnv, IOpenRouterEnv } from "../config/env.ts";
 import { assertApplyChannelSendEnabled } from "./sendApplyForVacancy.ts";
 import { createLogger } from "../utils/logger.ts";
 import { extractApplyTargetFromText } from "./extractApplyTarget.ts";
@@ -18,6 +18,8 @@ export interface ISendToCommandDeps {
   telegramClient: TelegramClient;
   gmail: IGmailEnv;
   applySend: IApplySendEnv;
+  openRouter: IOpenRouterEnv;
+  candidateProfilePrompt?: string;
 }
 
 async function replyStatus(
@@ -40,6 +42,8 @@ export async function handleSendToCommand(
 ): Promise<void> {
   let recipient = command.recipient;
   let vacancyTitle: string | undefined;
+  let vacancyUrl: string | undefined;
+  let vacancyDescription: string | undefined;
 
   if (command.channel === "email" && command.recipient === "") {
     if (replyToMsgId === undefined) {
@@ -82,6 +86,8 @@ export async function handleSendToCommand(
 
     recipient = target.recipient;
     vacancyTitle = context.vacancyTitle;
+    vacancyUrl = context.vacancyUrl;
+    vacancyDescription = context.messageText;
   } else if (replyToMsgId !== undefined) {
     const context = await fetchNotificationReplyContext(
       deps.telegramClient,
@@ -90,6 +96,8 @@ export async function handleSendToCommand(
       replyToMsgId,
     );
     vacancyTitle = context?.vacancyTitle;
+    vacancyUrl = context?.vacancyUrl;
+    vacancyDescription = context?.messageText;
   }
 
   if (command.channel === "email" && !deps.gmail.enabled) {
@@ -125,10 +133,14 @@ export async function handleSendToCommand(
       recipient,
       profile: command.profile,
       vacancyTitle,
+      vacancyUrl,
+      vacancyDescription,
       assets: deps.assets,
       telegramClient: deps.telegramClient,
       gmail: deps.gmail,
       applySend: deps.applySend,
+      openRouter: deps.openRouter,
+      candidateProfilePrompt: deps.candidateProfilePrompt,
     });
 
     await replyStatus(

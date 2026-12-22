@@ -111,7 +111,7 @@ Expected logs (scopes):
 
 When a new relevant vacancy arrives: parser → matcher → MongoDB → notification to **«Сохраненные вакансии»** (only for **new** + **above threshold** vacancies).
 
-If the post contains a Telegram `@contact` or email and `apply.enabled` is true, the worker picks Frontend vs Fullstack from the vacancy text. When the role is **unambiguous**, the application is sent automatically; when **ambiguous**, the notification asks you to reply **`/send`** on that message to confirm. Email apply requires `GMAIL_APP_PASSWORD` in `.env`.
+If the post contains a Telegram `@contact` or email and `apply.enabled` is true, the worker picks Frontend vs Fullstack from the vacancy text. When the role is **unambiguous**, the application is sent automatically; when **ambiguous**, the notification asks you to reply **`/send`** on that message to confirm. Before sending, the cover letter is adapted to the vacancy with OpenRouter when `OPENROUTER_API_KEY` is set; if adaptation fails, the base letter is sent. Telegram auto-apply is limited to **once per hour**; extra matches stay in a queue and are sent later, one per hour. Email apply requires `GMAIL_APP_PASSWORD` in `.env`.
 
 Manual send on a vacancy message in **«Сохраненные вакансии»** (reply to the notification):
 

@@ -41,6 +41,7 @@ const baseDeps = {
   } as never,
   gmail: { enabled: false },
   applySend: { telegramSendEnabled: true, emailSendEnabled: true },
+  openRouter: { model: "test", enabled: false },
 };
 
 describe("handleConfirmCommandMessage", () => {
@@ -51,6 +52,7 @@ describe("handleConfirmCommandMessage", () => {
         called = true;
         return null;
       },
+      claimApplicationForManualSend: async () => null,
       executePendingApplication: async () => {},
     };
 
@@ -63,6 +65,7 @@ describe("handleConfirmCommandMessage", () => {
     const pending = createPending({ status: "sent" });
     const services: IConfirmCommandServices = {
       findPendingByDraftMessage: async () => pending,
+      claimApplicationForManualSend: async () => pending,
       executePendingApplication: async () => {},
     };
 
@@ -90,6 +93,22 @@ describe("handleConfirmCommandMessage", () => {
     const pending = createPending({ status: "pending" });
     const services: IConfirmCommandServices = {
       findPendingByDraftMessage: async () => pending,
+      claimApplicationForManualSend: async () => pending,
+      executePendingApplication: async () => {
+        executed = true;
+      },
+    };
+
+    await handleConfirmCommandMessage("/send", 42, baseDeps, services);
+    assert.equal(executed, true);
+  });
+
+  it("sends a queued application on confirm", async () => {
+    let executed = false;
+    const pending = createPending({ status: "queued" });
+    const services: IConfirmCommandServices = {
+      findPendingByDraftMessage: async () => pending,
+      claimApplicationForManualSend: async () => pending,
       executePendingApplication: async () => {
         executed = true;
       },
