@@ -54,7 +54,7 @@ Fill in `.env` (see below). Application settings (sources, filters) live in [`co
 ## Configure sources and filters (`config/config.ts`)
 
 - **`telegram.sources`** — chats to monitor. Prefer stable **`id`** values (from `telegram:dialogs`). Optional `name` / `username` for matching.
-- **`filters`** — roles, skills, excluded keywords, salary target, `remoteOnly`, `minMatchScore`.
+- **`filters`** — roles, skills, excluded keywords, salary target, `remoteOnly`, `minMatchScore`. Set `remoteOnly: false` to also match office and hybrid vacancies.
 - **`notifications.targetTitle`** — name of the supergroup for saved vacancies (default: `Сохраненные вакансии`). Created automatically on first run if missing.
 
 Example source entry:

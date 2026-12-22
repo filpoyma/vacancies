@@ -313,13 +313,13 @@ export const config: IAppConfig = {
       currency: "RUB",
     },
 
-    remoteOnly: true,
+    remoteOnly: false,
 
     minMatchScore: 60,
   },
 
   ai: {
-    candidateProfilePrompt: "Ищу frontend или fullstack с фокусом на React, TypeScript, JavaScript и Node.js. Remote обязателен. Python, Java или Go на бэкенде допустимы, если основная роль — фронт/React. Не интересуют вакансии, где основной стек PHP, WordPress, 1C, mobile native (Swift/Kotlin) без React.",
+    candidateProfilePrompt: "Ищу frontend или fullstack с фокусом на React, TypeScript, JavaScript и Node.js. Remote, гибрид и офис допустимы. Python, Java или Go на бэкенде допустимы, если основная роль — фронт/React. Не интересуют вакансии, где основной стек PHP, WordPress, 1C, mobile native (Swift/Kotlin) без React.",
   },
 
   notifications: {

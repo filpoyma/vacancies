@@ -84,6 +84,25 @@ describe("RuleBasedMatcher", () => {
     assert.ok(result.reasons.some((reason) => reason.includes("front-end")));
   });
 
+  it("accepts office vacancy when remoteOnly is false", async () => {
+    const matcher = new RuleBasedMatcher({
+      ...filters,
+      remoteOnly: false,
+      minMatchScore: 60,
+    });
+    const result = await matcher.match({
+      isVacancy: true,
+      title: "Frontend Developer",
+      description: "Офис в Москве. React, TypeScript, Node.js.",
+      skills: ["react", "typescript", "node.js"],
+      remote: false,
+    });
+
+    assert.equal(result.isRelevant, true);
+    assert.ok(!result.reasons.some((reason) => reason.includes("remote required")));
+    assert.ok(!result.reasons.some((reason) => reason.includes("office only")));
+  });
+
   it("uses minMatchScore from config, not hardcoded value", async () => {
     const strictFilters: IFiltersConfig = {
       ...filters,

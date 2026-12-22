@@ -85,7 +85,10 @@ export class RuleBasedMatcher implements IVacancyMatcher {
       }
     }
 
-    if (OFFICE_ONLY_PATTERNS.some((pattern) => pattern.test(haystack))) {
+    if (
+      this.filters.remoteOnly &&
+      OFFICE_ONLY_PATTERNS.some((pattern) => pattern.test(haystack))
+    ) {
       score += OFFICE_ONLY_PENALTY;
       reasons.push(`${OFFICE_ONLY_PENALTY} office only`);
     }
