@@ -1,4 +1,5 @@
 import { config } from "../../config/config.ts";
+import { hirifyConfig } from "../../config/hirify.ts";
 import { loadEnv } from "../config/env.ts";
 import { connectDatabase, disconnectDatabase } from "../database/connection.ts";
 import { resolveNotificationTarget } from "../notifications/telegram.ts";
@@ -11,6 +12,12 @@ import { startCollector } from "../telegram/collector.ts";
 import type { Unsubscribe } from "teleproto/client/updates/composer";
 import { loadApplyAssets } from "../apply/loadApplyAssets.ts";
 import { startApplyConfirmListener } from "../apply/startConfirmListener.ts";
+import { createHirifyClient } from "../hirify/client.ts";
+import { runHirifyDailyJobIfDue } from "../hirify/dailyRun.ts";
+import { loadHirifyProfileAssets } from "../hirify/loadProfileAssets.ts";
+import { createTelegramHirifyNotifier } from "../hirify/runDailyJob.ts";
+import { startHirifyScheduler, type IHirifyScheduler } from "../hirify/scheduler.ts";
+import { validateHirifyConfig } from "../hirify/validateConfig.ts";
 import { createVacancyAnalyzer } from "../vacancy/aiAnalyzer.ts";
 import { handleRawMessage } from "../vacancy/handleRawMessage.ts";
 import { createLogger } from "../utils/logger.ts";
@@ -102,6 +109,7 @@ export async function startMonitorApplication(
 
   let stopCollector: Unsubscribe | undefined;
   let stopApplyConfirm: Unsubscribe | undefined;
+  let hirifyScheduler: IHirifyScheduler | undefined;
   let acceptingMessages = true;
 
   stopCollector = await startCollector(
@@ -143,6 +151,39 @@ export async function startMonitorApplication(
 
   log.info("Collector is running");
 
+  const hirifyLog = createLogger("Hirify");
+  if (!hirifyConfig.enabled) {
+    hirifyLog.info("Hirify daily job disabled in config/hirify.ts");
+  } else if (env.hirify.apiKey === undefined) {
+    hirifyLog.warn("Hirify daily job skipped: HIRIFY_API_KEY is not set");
+  } else if (!env.openRouter.enabled) {
+    hirifyLog.warn("Hirify daily job skipped: OPENROUTER_API_KEY is required for scoring");
+  } else {
+    validateHirifyConfig(hirifyConfig);
+    const hirifyDeps = {
+      config: hirifyConfig,
+      client: createHirifyClient(env.hirify.apiKey),
+      openRouter: env.openRouter,
+      gmail: env.gmail,
+      applySend: env.applySend,
+      assets: await loadHirifyProfileAssets(hirifyConfig.profiles),
+      notifier: createTelegramHirifyNotifier(telegramClient, notificationTargetId),
+      isActive: () => acceptingMessages && !shutdownController.isShuttingDown(),
+    };
+    hirifyScheduler = startHirifyScheduler(
+      async () => {
+        if (!acceptingMessages || shutdownController.isShuttingDown()) {
+          return;
+        }
+        await runHirifyDailyJobIfDue(hirifyDeps);
+      },
+      (error) => hirifyLog.error("Hirify daily run failed", error),
+    );
+    hirifyLog.info(
+      `Hirify scheduler running: daily at ${hirifyConfig.schedule.time} ${hirifyConfig.schedule.timeZone}, dryRun=${hirifyConfig.dryRun}`,
+    );
+  }
+
   return {
     async shutdown(signal: string): Promise<void> {
       if (shutdownController.isShuttingDown()) {
@@ -153,6 +194,7 @@ export async function startMonitorApplication(
 
       log.info(`Received ${signal}, shutting down...`);
 
+      hirifyScheduler?.stop();
       stopCollector?.();
       stopApplyConfirm?.();
       await disconnectTelegramClient(telegramClient);

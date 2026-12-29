@@ -48,6 +48,7 @@ Fill in `.env` (see below). Application settings (sources, filters) live in [`co
 | `GMAIL_APP_PASSWORD` | No | [Google App Password](https://myaccount.google.com/apppasswords) for SMTP; required for email apply |
 | `TELEGRAM_SEND_ENABLE` | No | Kept for compatibility; Telegram recruiter DMs are not sent by the worker |
 | `EMAIL_SEND_ENABLE` | No | `true` / `false` — disable email applications when `false` |
+| `HIRIFY_API_KEY` | No | Hirify Agent API key from [hirify.me/mcp-api](https://hirify.me/mcp-api). Without it the daily Hirify job is skipped |
 
 **Never commit** `.env` or `data/session/` — they are in `.gitignore`. The Telegram session is equivalent to your account login.
 
@@ -144,6 +145,27 @@ npm run build
 npm run start
 ```
 
+## Hirify auto-apply
+
+A daily job inside the same worker searches [Hirify](https://hirify.me) through the Agent API, scores each new vacancy with OpenRouter for both profiles (AI Engineer and Fullstack), and applies with the better-fitting profile.
+
+Settings live in [`config/hirify.ts`](config/hirify.ts): searches, profiles, score weights, deal-breakers, limits, schedule. `dryRun: true` scores and reports without sending anything.
+
+1. Put `HIRIFY_API_KEY` in `.env` (Hirify Plus required).
+2. `npm run hirify:profiles` — copy each `profile_id` into `hirifyProfileId` in the config. Both profiles must be complete.
+3. `npm run hirify:guide` and `npm run hirify:preview` — check filter values and how many vacancies each search finds.
+4. `npm run hirify:run` — dry run printed to the terminal.
+5. Keep `dryRun: true` for a day with the worker running; the report goes to «Сохраненные вакансии». Then set `dryRun: false`.
+
+What happens to a vacancy above `minApplyScore`:
+
+- Hosted on Hirify (`can_apply_directly`): applied automatically with the chosen profile and an adapted cover letter.
+- Email contact: letter and the profile's PDF are sent automatically (Russian vacancies only; `EMAIL_SEND_ENABLE` applies).
+- Telegram contact: the letter and PDF are posted to the group; you send them yourself.
+- External form or link: the link and letter are posted to the group.
+
+The job runs once a day at `schedule.time`; if the worker was off at that time, it runs after start. Each vacancy is processed once (collection `HirifyVacancy`).
+
 ## Scripts
 
 | Command | Description |
@@ -156,6 +178,10 @@ npm run start
 | `npm run telegram:login` | User login / session |
 | `npm run telegram:dialogs` | List groups & channels |
 | `npm run telegram:sources` | Add sources to `config/config.ts` |
+| `npm run hirify:guide` | Print the Hirify filter guide |
+| `npm run hirify:profiles` | List Hirify profiles and ids |
+| `npm run hirify:preview` | Count vacancies for each search in `config/hirify.ts` |
+| `npm run hirify:run` | Dry run of the Hirify daily job (terminal output) |
 
 ## How it works (pipeline)
 

@@ -39,4 +39,18 @@ describe("adaptCoverLetterForVacancy", () => {
     });
     assert.equal(result, baseLetter);
   });
+
+  it("refuses to fall back when an English letter is required", async () => {
+    await assert.rejects(
+      adaptCoverLetterForVacancy({
+        baseLetter: "Base cover letter text",
+        profile: "fullstack",
+        vacancyTitle: "React Developer",
+        vacancyDescription: "Need React",
+        openRouter: { model: "test", enabled: false },
+        language: "en",
+      }),
+    );
+  });
 });
+

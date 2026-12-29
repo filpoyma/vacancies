@@ -26,11 +26,17 @@ export interface IApplySendEnv {
   emailSendEnabled: boolean;
 }
 
+export interface IHirifyEnv {
+  apiKey?: string;
+  enabled: boolean;
+}
+
 export interface IEnv extends ITelegramEnv {
   mongodbUri: string;
   openRouter: IOpenRouterEnv;
   gmail: IGmailEnv;
   applySend: IApplySendEnv;
+  hirify: IHirifyEnv;
 }
 
 function missingVar(name: string): never {
@@ -77,6 +83,20 @@ function requireNonEmpty(name: string, raw: string | undefined): string {
   return raw.trim();
 }
 
+export function loadHirifyEnv(): IHirifyEnv {
+  const rawKey = process.env.HIRIFY_API_KEY?.trim();
+  const apiKey = rawKey === undefined || rawKey === "" ? undefined : rawKey;
+  return { apiKey, enabled: apiKey !== undefined };
+}
+
+export function requireHirifyApiKey(): string {
+  const { apiKey } = loadHirifyEnv();
+  if (apiKey === undefined) {
+    missingVar("HIRIFY_API_KEY");
+  }
+  return apiKey;
+}
+
 let cachedTelegramEnv: ITelegramEnv | undefined;
 let cachedEnv: IEnv | undefined;
 
@@ -104,6 +124,7 @@ export function loadEnv(): IEnv {
     openRouter: loadOpenRouterEnv(),
     gmail: loadGmailEnv(),
     applySend: loadApplySendEnv(),
+    hirify: loadHirifyEnv(),
   };
 
   return cachedEnv;

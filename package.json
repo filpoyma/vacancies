@@ -16,7 +16,11 @@
     "telegram:login": "LOG_PRETTY=true node src/cli/login.ts",
     "telegram:dialogs": "LOG_PRETTY=true node src/cli/dialogs.ts",
     "telegram:sources": "LOG_PRETTY=true node src/cli/configureSources.ts",
-    "apply:smoke": "LOG_PRETTY=true node src/cli/applySmokeTest.ts"
+    "apply:smoke": "LOG_PRETTY=true node src/cli/applySmokeTest.ts",
+    "hirify:guide": "LOG_PRETTY=true node src/cli/hirify.ts guide",
+    "hirify:profiles": "LOG_PRETTY=true node src/cli/hirify.ts profiles",
+    "hirify:preview": "LOG_PRETTY=true node src/cli/hirify.ts preview",
+    "hirify:run": "LOG_PRETTY=true node src/cli/hirify.ts run"
   },
   "dependencies": {
     "dotenv": "^18.0.6",

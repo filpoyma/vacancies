@@ -1,20 +1,26 @@
 import type { IOpenRouterEnv } from "../config/env.ts";
-import type { TApplyProfileId } from "../config/types.ts";
 import { createLogger } from "../utils/logger.ts";
 import { extractJsonFromModelContent } from "../vacancy/aiAnalyzer.ts";
 
+export type TCoverLetterLanguage = "ru" | "en";
+
 const log = createLogger("Apply");
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const REQUEST_TIMEOUT_MS = 20_000;
+const REQUEST_TIMEOUT_MS = 60_000;
 const MIN_ADAPTED_LETTER_LENGTH = 80;
 
 export interface IAdaptCoverLetterInput {
   baseLetter: string;
-  profile: TApplyProfileId;
+  /** Profile label shown to the model, e.g. "frontend" or "ai_engineer" */
+  profile: string;
   vacancyTitle?: string;
   vacancyDescription?: string;
   candidateProfilePrompt?: string;
   openRouter: IOpenRouterEnv;
+  /** Defaults to Russian, the language of the base letters */
+  language?: TCoverLetterLanguage;
+  /** Hirify applies: throw on failure instead of falling back to the base letter */
+  requireAdapted?: boolean;
 }
 
 export function hasVacancyContextForCoverLetter(
@@ -36,9 +42,15 @@ export function buildCoverLetterAdaptPrompt(
       ? `\nCandidate profile:\n${input.candidateProfilePrompt.trim()}\n`
       : "";
 
+  const languageLine =
+    input.language === "en"
+      ? "Write in English, plain text only, no markdown. Translate the base letter faithfully."
+      : "Write in Russian, plain text only, no markdown.";
+
   return `You adapt a job application cover letter to one vacancy.
-Write in Russian, plain text only, no markdown.
+${languageLine}
 Keep the author's facts, contacts, portfolio and signature.
+Copy the signature name exactly as in the base letter. Do not translate or transliterate it.
 Do not invent experience, companies, metrics or skills that are not in the base letter.
 Emphasize the parts of the base letter that match this vacancy and the selected profile (${input.profile}).
 Keep a similar length to the base letter.
@@ -122,6 +134,8 @@ async function requestAdaptedCoverLetter(
 export async function adaptCoverLetterForVacancy(
   input: IAdaptCoverLetterInput,
 ): Promise<string> {
+  const needsTranslation = input.language === "en";
+
   if (
     !input.openRouter.enabled ||
     !hasVacancyContextForCoverLetter(
@@ -129,6 +143,11 @@ export async function adaptCoverLetterForVacancy(
       input.vacancyDescription,
     )
   ) {
+    if (input.requireAdapted === true || needsTranslation) {
+      throw new Error(
+        "Cover letter adaptation is required but OpenRouter is disabled or the vacancy has no text",
+      );
+    }
     return input.baseLetter;
   }
 
@@ -138,6 +157,9 @@ export async function adaptCoverLetterForVacancy(
     return adapted;
   } catch (error: unknown) {
     const detail = error instanceof Error ? error.message : String(error);
+    if (input.requireAdapted === true || needsTranslation) {
+      throw new Error(`Cover letter adaptation failed: ${detail}`);
+    }
     log.warn(`Cover letter adaptation failed, using base letter: ${detail}`);
     return input.baseLetter;
   }
