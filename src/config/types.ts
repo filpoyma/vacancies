@@ -30,10 +30,12 @@ export interface INotificationsConfig {
   targetTitle: string;
 }
 
-export type TApplyProfileId = "frontend" | "fullstack";
+export type TApplyProfileId = "frontend" | "fullstack" | "ai";
 
 export interface IApplyProfileConfig {
   resumePath: string;
+  /** Overrides apply.coverLetterPath for this profile */
+  coverLetterPath?: string;
 }
 
 export interface IApplyConfig {
@@ -51,6 +53,8 @@ export interface ITelegramConfig {
 export interface IAiConfig {
   /** Extra instructions for the OpenRouter vacancy analyzer (natural language). */
   candidateProfilePrompt?: string;
+  /** Enables the separate AI Engineer track; its vacancies use the "ai" apply profile. */
+  aiEngineerPrompt?: string;
 }
 
 export interface IAppConfig {

@@ -16,6 +16,7 @@ describe("handleApplyGroupCommand", () => {
         resumePathByProfile: {
           frontend: "/tmp/fe.pdf",
           fullstack: "/tmp/fs.pdf",
+          ai: "/tmp/ai.pdf",
         },
       },
       telegramClient: {

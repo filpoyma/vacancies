@@ -14,14 +14,14 @@ const EMAIL_ARG_PATTERN = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i;
 const TELEGRAM_USERNAME_PATTERN = /^[a-zA-Z][a-zA-Z0-9_]{4,31}$/;
 
 export const SEND_TO_USAGE =
-  "Формат: /sendto @user frontend|fullstack · /sendto email@host frontend|fullstack · /sendto email frontend|fullstack";
+  "Формат: /sendto @user frontend|fullstack|ai · /sendto email@host frontend|fullstack|ai · /sendto email frontend|fullstack|ai";
 
 function parseProfile(raw: string | undefined): TApplyProfileId | undefined {
   if (raw === undefined) {
     return undefined;
   }
   const normalized = raw.toLowerCase();
-  if (normalized === "frontend" || normalized === "fullstack") {
+  if (normalized === "frontend" || normalized === "fullstack" || normalized === "ai") {
     return normalized;
   }
   return undefined;

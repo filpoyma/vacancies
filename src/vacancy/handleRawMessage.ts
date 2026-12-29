@@ -121,7 +121,11 @@ export async function handleRawMessage(
         );
         applyTarget = undefined;
       } else {
-        profileDecision = resolveApplyProfile(parsed.title, parsed.description);
+        profileDecision = resolveApplyProfile(
+          parsed.title,
+          parsed.description,
+          matchResult.isAiEngineer,
+        );
         if (applyTarget.channel === "telegram") {
           messageAppend = formatTelegramManualApplyAppend(
             applyTarget,

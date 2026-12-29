@@ -320,6 +320,20 @@ export const config: IAppConfig = {
 
   ai: {
     candidateProfilePrompt: "Ищу frontend или fullstack с фокусом на React, TypeScript, JavaScript и Node.js. Remote, гибрид и офис допустимы. Python, Java или Go на бэкенде допустимы, если основная роль — фронт/React. Не интересуют вакансии, где основной стек PHP, WordPress, 1C, mobile native (Swift/Kotlin) без React.",
+    aiEngineerPrompt:
+      "AI Engineer / Senior Fullstack, 7+ лет коммерческой разработки. " +
+      "AI Engineer в ООО «ПРАНА» (Газпром): интеграция OpenAI, Anthropic и YandexGPT через API; " +
+      "промпты, tool calling, AI-агенты и LLM-пайплайны на LangChain и LangGraph; " +
+      "RAG с pgvector и Qdrant; оценка качества ответов и снижение галлюцинаций; " +
+      "оптимизация стоимости и кэширование запросов; backend на Python/FastAPI и Node.js/TypeScript, " +
+      "интерфейсы на React/Next.js; локальные модели Ollama и vLLM, OCR и speech-to-text. " +
+      "Также: LangFuse, Ragas, DeepEval, Qdrant, векторный поиск. " +
+      "Английский рабочий. Remote, гибрид и офис допустимы. " +
+      "Подходят роли AI Engineer, LLM Engineer, разработчик AI-агентов и RAG, " +
+      "fullstack с сильной AI-частью. " +
+      "Не подходят роли, не связанные с разработкой AI-продуктов, LLM, агентов или RAG; " +
+      "ML research или обучение моделей с нуля как основная работа; Data Science без продуктовой разработки; " +
+      "роли, где основной язык или платформа — Kotlin, .NET, WordPress или Java.",
   },
 
   notifications: {
@@ -337,6 +351,10 @@ export const config: IAppConfig = {
       },
       fullstack: {
         resumePath: "assets/apply/Roman_Pramzin_Fullstack_Dev_ru.pdf",
+      },
+      ai: {
+        resumePath: "assets/apply/Roman_Pramzin_AI-Engineer_ru.pdf",
+        coverLetterPath: "assets/apply/cover_letter_ai_ru.txt",
       },
     },
     coverLetterPath: "assets/apply/cover_letter_ru.txt",

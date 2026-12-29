@@ -7,6 +7,7 @@ import {
   formatTelegramManualApplyPack,
   formatTelegramManualResumeCaption,
 } from "./formatTelegramManualApply.ts";
+import { resolveProfileCoverLetter } from "./loadApplyAssets.ts";
 import type { IResolvedApplyAssets } from "./types.ts";
 
 export interface IPrepareTelegramManualApplyInput {
@@ -28,12 +29,17 @@ export async function prepareTelegramManualApply(
   input: IPrepareTelegramManualApplyInput,
 ): Promise<void> {
   const resumePath = input.assets.resumePathByProfile[input.profile];
+  const letter = resolveProfileCoverLetter(
+    input.assets,
+    input.profile,
+    input.candidateProfilePrompt,
+  );
   const coverLetterText = await adaptCoverLetterForVacancy({
-    baseLetter: input.assets.coverLetterText,
+    baseLetter: letter.coverLetterText,
     profile: input.profile,
     vacancyTitle: input.vacancyTitle,
     vacancyDescription: input.vacancyDescription,
-    candidateProfilePrompt: input.candidateProfilePrompt,
+    candidateProfilePrompt: letter.candidateProfilePrompt,
     openRouter: input.openRouter,
   });
 

@@ -25,14 +25,83 @@ const OFFICE_ONLY_PATTERNS = [
   /в\s+офисе/i,
 ];
 
+const AI_ENGINEER_ROLE_WEIGHT = 40;
+const AI_ENGINEER_SKILL_WEIGHT = 15;
+const AI_ENGINEER_TITLE_PATTERNS: RegExp[] = [
+  /(?<![\p{L}])(?:gen ?ai|ai|llm|rag|ии)(?:[\s/-]+(?:agents?|software|solutions?|application))?[\s-]*(?:engineer|developer|инженер|разработчик)/u,
+  /(?:разработчик|инженер)\S*\s+(?:по\s+)?(?:gen ?ai|ai|llm|rag|ии)(?![\p{L}])/u,
+];
+const AI_ENGINEER_EXCLUDED_TITLE =
+  /research|scientist|trainer|tutor|тренер|manager|менеджер|junior|джуниор|\bintern(?:ship)?\b|стаж[её]р|стажировк|trainee/;
+const AI_ENGINEER_SKILLS: Array<[string, RegExp]> = [
+  ["llm", /\bllm/],
+  ["rag", /\brag\b/],
+  ["langchain/langgraph", /\blang(?:chain|graph)\b/],
+  ["ai agents", /agentic|ai[\s-]agents?|llm[\s-]agents?|(?:ai|ии|llm)[\s-]*агент|агентн|tool[\s-]calling/],
+  ["llm api", /openai|anthropic|yandexgpt|gigachat|vllm|ollama/],
+  ["vector db", /pgvector|qdrant|vector (?:db|database|search)|векторн/],
+];
+const AI_ENGINEER_EXCLUDED_KEYWORDS = ["Kotlin", ".NET", "WordPress", "Java"];
+
+/** Explicit AI/LLM engineering role in a vacancy title. */
+export function isAiEngineerTitle(title: string | undefined): boolean {
+  if (title === undefined) {
+    return false;
+  }
+  const normalized = normalizeText(title);
+  return (
+    !AI_ENGINEER_EXCLUDED_TITLE.test(normalized) &&
+    AI_ENGINEER_TITLE_PATTERNS.some((pattern) => pattern.test(normalized))
+  );
+}
+
 export class RuleBasedMatcher implements IVacancyMatcher {
   private readonly filters: IFiltersConfig;
+  private readonly aiEngineerEnabled: boolean;
 
-  constructor(filters: IFiltersConfig) {
+  constructor(filters: IFiltersConfig, aiEngineerEnabled = false) {
     this.filters = filters;
+    this.aiEngineerEnabled = aiEngineerEnabled;
+  }
+
+  private matchAiEngineer(vacancy: IParsedVacancy): IMatchResult | undefined {
+    if (!this.aiEngineerEnabled || !isAiEngineerTitle(vacancy.title)) {
+      return undefined;
+    }
+    const haystack = normalizeText(`${vacancy.title ?? ""} ${vacancy.description}`);
+    if (
+      AI_ENGINEER_EXCLUDED_KEYWORDS.some((keyword) =>
+        textContainsKeyword(haystack, keyword),
+      )
+    ) {
+      return undefined;
+    }
+
+    let score = AI_ENGINEER_ROLE_WEIGHT;
+    const reasons = [`+${AI_ENGINEER_ROLE_WEIGHT} role: AI Engineer`];
+    for (const [label, pattern] of AI_ENGINEER_SKILLS) {
+      if (pattern.test(haystack)) {
+        score += AI_ENGINEER_SKILL_WEIGHT;
+        reasons.push(`+${AI_ENGINEER_SKILL_WEIGHT} ${label}`);
+      }
+    }
+    if (this.filters.remoteOnly && vacancy.remote !== true) {
+      score += REMOTE_REQUIRED_PENALTY;
+      reasons.push(`${REMOTE_REQUIRED_PENALTY} remote required`);
+    }
+
+    if (score < this.filters.minMatchScore) {
+      return undefined;
+    }
+    return { score: Math.min(score, 100), isRelevant: true, reasons, isAiEngineer: true };
   }
 
   async match(vacancy: IParsedVacancy): Promise<IMatchResult> {
+    const aiEngineerMatch = this.matchAiEngineer(vacancy);
+    if (aiEngineerMatch !== undefined) {
+      return aiEngineerMatch;
+    }
+
     let score = 0;
     const reasons: string[] = [];
     const haystack = normalizeText(

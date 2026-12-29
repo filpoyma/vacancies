@@ -3,6 +3,7 @@ import type { IApplySendEnv, IGmailEnv, IOpenRouterEnv } from "../config/env.ts"
 import type { TApplyProfileId } from "../config/types.ts";
 import { adaptCoverLetterForVacancy } from "./adaptCoverLetter.ts";
 import { formatApplyEmailSubject } from "./formatApplyHeader.ts";
+import { resolveProfileCoverLetter } from "./loadApplyAssets.ts";
 import { sendEmailApply } from "./sendEmailApply.ts";
 import { sendTelegramApply } from "./sendTelegramApply.ts";
 import type { IResolvedApplyAssets, TApplyChannel } from "./types.ts";
@@ -42,12 +43,17 @@ export async function sendApplyForVacancy(
   assertApplyChannelSendEnabled(input.channel, input.applySend);
 
   const resumePath = input.assets.resumePathByProfile[input.profile];
+  const letter = resolveProfileCoverLetter(
+    input.assets,
+    input.profile,
+    input.candidateProfilePrompt,
+  );
   const coverLetterText = await adaptCoverLetterForVacancy({
-    baseLetter: input.assets.coverLetterText,
+    baseLetter: letter.coverLetterText,
     profile: input.profile,
     vacancyTitle: input.vacancyTitle,
     vacancyDescription: input.vacancyDescription,
-    candidateProfilePrompt: input.candidateProfilePrompt,
+    candidateProfilePrompt: letter.candidateProfilePrompt,
     openRouter: input.openRouter,
   });
 

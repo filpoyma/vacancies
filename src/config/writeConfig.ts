@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import type { IAppConfig, ISourceConfig } from "./types.ts";
+import type { IAppConfig, IApplyProfileConfig, ISourceConfig } from "./types.ts";
 import { getProjectRoot } from "../utils/projectRoot.ts";
 
 function quoteString(value: string): string {
@@ -60,32 +60,44 @@ function formatStringList(values: string[], indent: string): string {
 }
 
 function formatAiBlock(config: IAppConfig): string {
-  const prompt = config.ai?.candidateProfilePrompt?.trim();
-  if (prompt === undefined || prompt === "") {
+  const fields = (["candidateProfilePrompt", "aiEngineerPrompt"] as const).flatMap(
+    (key) => {
+      const prompt = nonEmptyField(config.ai?.[key]);
+      return prompt === undefined ? [] : [`    ${key}: ${quoteString(prompt)},\n`];
+    },
+  );
+  if (fields.length === 0) {
     return "";
   }
 
   return `
   ai: {
-    candidateProfilePrompt: ${quoteString(prompt)},
-  },
+${fields.join("")}  },
 `;
+}
+
+function formatApplyProfile(id: string, profile: IApplyProfileConfig): string {
+  const coverLetter =
+    profile.coverLetterPath === undefined
+      ? ""
+      : `        coverLetterPath: ${quoteString(profile.coverLetterPath)},\n`;
+  return `      ${id}: {
+        resumePath: ${quoteString(profile.resumePath)},
+${coverLetter}      },`;
 }
 
 function formatApplyBlock(config: IAppConfig): string {
   const apply = config.apply;
+  const profiles = Object.entries(apply.profiles)
+    .map(([id, profile]) => formatApplyProfile(id, profile))
+    .join("\n");
   return `
   apply: {
     enabled: ${String(apply.enabled)},
     confirmCommand: ${quoteString(apply.confirmCommand)},
     sendToCommand: ${quoteString(apply.sendToCommand)},
     profiles: {
-      frontend: {
-        resumePath: ${quoteString(apply.profiles.frontend.resumePath)},
-      },
-      fullstack: {
-        resumePath: ${quoteString(apply.profiles.fullstack.resumePath)},
-      },
+${profiles}
     },
     coverLetterPath: ${quoteString(apply.coverLetterPath)},
   },

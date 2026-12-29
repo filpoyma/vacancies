@@ -114,6 +114,8 @@ When a new relevant vacancy arrives: parser → matcher → MongoDB → notifica
 
 If the post contains a Telegram `@contact` or email and `apply.enabled` is true, the worker picks Frontend vs Fullstack from the vacancy text.
 
+`ai.aiEngineerPrompt` enables a separate **AI Engineer** track with its own criteria; `filters.excludedKeywords` (e.g. Python) do not apply to it. The analyzer marks such vacancies in the same request, and they use the `ai` profile with its own resume and `coverLetterPath`.
+
 - **Telegram:** the bot does **not** message the recruiter. Under the vacancy it posts a ready-to-copy letter and the matching PDF so you can send them yourself.
 - **Email:** when the role is **unambiguous**, the application is sent automatically; when **ambiguous**, reply **`/send`** on that message to confirm. Email apply requires `GMAIL_APP_PASSWORD` in `.env`.
 
@@ -121,9 +123,9 @@ Before sending or preparing a letter, it is adapted to the vacancy with OpenRout
 
 Manual commands in **«Сохраненные вакансии»** (reply to the notification):
 
-- `/sendto @username frontend` or `fullstack` — prepare Telegram text + PDF under the vacancy (no auto-send)
-- `/sendto you@example.com frontend` or `fullstack` — CV + cover letter to that email
-- `/sendto email frontend` or `fullstack` — to the email found in that vacancy message (reply required)
+- `/sendto @username frontend`, `fullstack` or `ai` — prepare Telegram text + PDF under the vacancy (no auto-send)
+- `/sendto you@example.com frontend`, `fullstack` or `ai` — CV + cover letter to that email
+- `/sendto email frontend`, `fullstack` or `ai` — to the email found in that vacancy message (reply required)
 - Invalid `/sendto …` gets a usage reply instead of being ignored
 
 ### Smoke test (Telegram + email delivery)
@@ -134,7 +136,7 @@ On the server, after `.env` and Telegram session are set up:
 pnpm apply:smoke
 ```
 
-This sends a **marked smoke test** (not a real application) with CV + cover letter to **@Romantra** and **poymaza@gmail.com**. Options: `--telegram-only`, `--email-only`, `--profile=fullstack`.
+This sends a **marked smoke test** (not a real application) with CV + cover letter to **@Romantra** and **poymaza@gmail.com**. Options: `--telegram-only`, `--email-only`, `--profile=fullstack`, `--profile=ai`.
 
 Stop with `Ctrl+C` (graceful shutdown: collector → Telegram → MongoDB).
 

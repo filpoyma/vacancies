@@ -45,7 +45,12 @@ function hasNodeBackendSignal(haystack: string): boolean {
 export function resolveApplyProfile(
   title: string | undefined,
   description: string,
+  isAiEngineer = false,
 ): IApplyProfileDecision {
+  if (isAiEngineer) {
+    return { profile: "ai", confidence: "certain" };
+  }
+
   const haystack = buildHaystack(title, description);
   const fullstack = hasFullstackSignal(haystack) || hasNodeBackendSignal(haystack);
   const frontend = hasFrontendSignal(haystack);
@@ -77,6 +82,12 @@ export function selectApplyProfile(
   return resolveApplyProfile(title, description).profile;
 }
 
+const PROFILE_LABELS: Record<TApplyProfileId, string> = {
+  frontend: "Frontend",
+  fullstack: "Fullstack",
+  ai: "AI Engineer",
+};
+
 export function formatProfileLabel(profile: TApplyProfileId): string {
-  return profile === "fullstack" ? "Fullstack" : "Frontend";
+  return PROFILE_LABELS[profile];
 }

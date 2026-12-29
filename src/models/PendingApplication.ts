@@ -7,7 +7,7 @@ export type TPendingApplicationStatus =
   | "sent"
   | "failed";
 export type TPendingApplicationChannel = "telegram" | "email";
-export type TPendingApplicationProfile = "frontend" | "fullstack";
+export type TPendingApplicationProfile = "frontend" | "fullstack" | "ai";
 
 const pendingApplicationSchema = new Schema(
   {
@@ -33,7 +33,7 @@ const pendingApplicationSchema = new Schema(
     },
     profile: {
       type: String,
-      enum: ["frontend", "fullstack"] satisfies TPendingApplicationProfile[],
+      enum: ["frontend", "fullstack", "ai"] satisfies TPendingApplicationProfile[],
       required: true,
     },
     draftMessageId: {

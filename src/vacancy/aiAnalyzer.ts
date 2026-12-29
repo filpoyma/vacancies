@@ -1,7 +1,7 @@
 import type { IAiConfig, IFiltersConfig } from "../config/types.ts";
 import type { IOpenRouterEnv } from "../config/env.ts";
 import type { TAppLogger } from "../utils/logger.ts";
-import { RuleBasedMatcher } from "./matcher.ts";
+import { isAiEngineerTitle, RuleBasedMatcher } from "./matcher.ts";
 import { parseVacancy } from "./parser.ts";
 import { normalizeSkills } from "./normalizer.ts";
 import type {
@@ -36,6 +36,7 @@ interface IRawAiVacancyResponse {
   score?: number | null;
   isRelevant?: boolean | null;
   reasons?: string[] | null;
+  isAiEngineer?: boolean | null;
 }
 
 export function extractJsonFromModelContent(content: string): unknown {
@@ -79,6 +80,7 @@ export function mapAiResponseToAnalysis(
   rawText: string,
   payload: unknown,
   minMatchScore: number,
+  aiEngineerEnabled = false,
 ): IAnalysisResult {
   if (typeof payload !== "object" || payload === null) {
     throw new Error("AI response is not a JSON object");
@@ -144,6 +146,15 @@ export function mapAiResponseToAnalysis(
     isRelevant: parsed.isVacancy ? isRelevant : false,
     reasons,
   };
+  if (aiEngineerEnabled && match.isRelevant) {
+    const isAiEngineer =
+      typeof raw.isAiEngineer === "boolean"
+        ? raw.isAiEngineer
+        : isAiEngineerTitle(title);
+    if (isAiEngineer) {
+      match.isAiEngineer = true;
+    }
+  }
 
   return { parsed, match, usedAi: true };
 }
@@ -157,10 +168,23 @@ export function buildVacancyAnalyzerSystemPrompt(
     profile !== undefined && profile !== ""
       ? `\nCandidate profile (priority):\n${profile}\n`
       : "";
+  const aiEngineer = nonEmptyString(aiConfig?.aiEngineerPrompt);
+  const aiEngineerBlock =
+    aiEngineer === undefined
+      ? ""
+      : `\nSecond, independent track — AI Engineer (same priority):\n${aiEngineer}
+Score the vacancy against whichever track fits it better; a good fit for either track is enough.
+The target roles, target skills and undesired stacks below apply only to the first track.
+Python is welcome in the AI Engineer track. The same minimum score applies.
+Set isAiEngineer to true only when the vacancy fits the AI Engineer track and building LLM, RAG or AI-agent features is a core part of the job.
+Set it to false for ordinary frontend/fullstack roles that merely mention AI, AI coding tools or an AI product.
+`;
+  const aiEngineerField =
+    aiEngineer === undefined ? "" : `\n  "isAiEngineer": boolean,`;
 
   return `You are a technical recruiter analyzing Telegram job posts for one candidate.
 Extract structured fields and score relevance (0-100).
-${profileBlock}
+${profileBlock}${aiEngineerBlock}
 Target roles: ${filters.roles.join(", ")}
 Target skills: ${filters.skills.join(", ")}
 Undesired primary stacks (penalize only if they dominate the role): ${filters.excludedKeywords.join(", ")}
@@ -187,7 +211,7 @@ Respond with a single JSON object only (no markdown), shape:
   "contact": string | null,
   "url": string | null,
   "score": number,
-  "isRelevant": boolean,
+  "isRelevant": boolean,${aiEngineerField}
   "reasons": string[]
 }`;
 }
@@ -195,8 +219,8 @@ Respond with a single JSON object only (no markdown), shape:
 class RuleBasedVacancyAnalyzer implements IVacancyAnalyzer {
   private readonly matcher: RuleBasedMatcher;
 
-  constructor(filters: IFiltersConfig) {
-    this.matcher = new RuleBasedMatcher(filters);
+  constructor(filters: IFiltersConfig, aiEngineerEnabled: boolean) {
+    this.matcher = new RuleBasedMatcher(filters, aiEngineerEnabled);
   }
 
   async analyze(rawText: string): Promise<IAnalysisResult> {
@@ -269,9 +293,11 @@ class OpenRouterVacancyAnalyzer implements IVacancyAnalyzer {
       rawText,
       payload,
       this.filters.minMatchScore,
+      nonEmptyString(this.aiConfig?.aiEngineerPrompt) !== undefined,
     );
+    const track = result.match.isAiEngineer === true ? " track=ai_engineer" : "";
     this.log.info(
-      `AI analysis: score=${result.match.score} relevant=${result.match.isRelevant}`,
+      `AI analysis: score=${result.match.score} relevant=${result.match.isRelevant}${track}`,
     );
     return result;
   }
@@ -311,7 +337,10 @@ export function createVacancyAnalyzer(
   openRouter: IOpenRouterEnv,
   log: TAppLogger,
 ): IVacancyAnalyzer {
-  const fallback = new RuleBasedVacancyAnalyzer(filters);
+  const fallback = new RuleBasedVacancyAnalyzer(
+    filters,
+    nonEmptyString(aiConfig?.aiEngineerPrompt) !== undefined,
+  );
   const primary =
     openRouter.enabled
       ? new OpenRouterVacancyAnalyzer(openRouter, filters, aiConfig, log)

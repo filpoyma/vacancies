@@ -50,7 +50,7 @@ export function formatApplyDraftAppend(
     "———",
     `Отклик: ${recipientLabel} | профиль ${profileLabel}`,
     `Ответьте ${confirmCommand} на это сообщение, чтобы отправить CV + письмо`,
-    "Или: /sendto email@host|email frontend|fullstack",
+    "Или: /sendto email@host|email frontend|fullstack|ai",
   ];
 
   if (note !== undefined && note.trim() !== "") {

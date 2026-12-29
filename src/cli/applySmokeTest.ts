@@ -1,5 +1,5 @@
 import { config } from "../../config/config.ts";
-import { loadApplyAssets } from "../apply/loadApplyAssets.ts";
+import { loadApplyAssets, resolveProfileCoverLetter } from "../apply/loadApplyAssets.ts";
 import { sendEmailApply } from "../apply/sendEmailApply.ts";
 import { sendTelegramApply } from "../apply/sendTelegramApply.ts";
 import type { TApplyProfileId } from "../config/types.ts";
@@ -50,10 +50,10 @@ function parseArgs(argv: string[]): ISmokeOptions {
       }
     } else if (arg.startsWith("--profile=")) {
       const value = arg.slice("--profile=".length);
-      if (value === "frontend" || value === "fullstack") {
+      if (value === "frontend" || value === "fullstack" || value === "ai") {
         options.profile = value;
       } else {
-        throw new Error(`Unknown profile: ${value}. Use frontend or fullstack.`);
+        throw new Error(`Unknown profile: ${value}. Use frontend, fullstack or ai.`);
       }
     } else if (arg === "--help" || arg === "-h") {
       printHelp();
@@ -79,6 +79,7 @@ Options:
   --email-only        Skip Telegram (needs GMAIL_APP_PASSWORD)
   --profile=frontend  Resume profile (default frontend)
   --profile=fullstack
+  --profile=ai
 
 Env overrides:
   APPLY_SMOKE_TELEGRAM  default ${DEFAULT_SMOKE_TELEGRAM}
@@ -98,7 +99,8 @@ async function main(): Promise<void> {
   const env = loadEnv();
   const assets = await loadApplyAssets(config.apply);
   const resumePath = assets.resumePathByProfile[options.profile];
-  const coverLetter = `${SMOKE_TEST_BANNER}${assets.coverLetterText}`;
+  const { coverLetterText } = resolveProfileCoverLetter(assets, options.profile);
+  const coverLetter = `${SMOKE_TEST_BANNER}${coverLetterText}`;
 
   log.info(`Profile: ${options.profile}`);
   log.info(`Resume: ${resumePath}`);

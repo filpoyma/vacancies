@@ -62,7 +62,7 @@ export async function startMonitorApplication(
 
   let applyAssets: Awaited<ReturnType<typeof loadApplyAssets>> | undefined;
   if (config.apply.enabled) {
-    applyAssets = await loadApplyAssets(config.apply);
+    applyAssets = await loadApplyAssets(config.apply, config.ai?.aiEngineerPrompt);
     const applyLog = createLogger("Apply");
     applyLog.info("Apply assets loaded");
     applyLog.info("Telegram applications are prepared for manual send");

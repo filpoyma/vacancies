@@ -22,6 +22,8 @@ export interface IMatchResult {
   score: number;
   isRelevant: boolean;
   reasons: string[];
+  /** true when the vacancy matched the AI Engineer track */
+  isAiEngineer?: boolean;
 }
 
 export interface IVacancyMatcher {

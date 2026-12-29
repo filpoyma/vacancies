@@ -31,6 +31,10 @@ const sampleConfig: IAppConfig = {
     profiles: {
       frontend: { resumePath: "assets/apply/Roman_Pramzin_Frontend_Dev_ru.pdf" },
       fullstack: { resumePath: "assets/apply/Roman_Pramzin_Fullstack_Dev_ru.pdf" },
+      ai: {
+        resumePath: "assets/apply/Roman_Pramzin_AI-Engineer_ru.pdf",
+        coverLetterPath: "assets/apply/cover_letter_ai_ru.txt",
+      },
     },
     coverLetterPath: "assets/apply/cover_letter_ru.txt",
   },
@@ -53,5 +57,16 @@ describe("formatAppConfigFile", () => {
     assert.match(content, /name: "React Jobs"/);
     assert.match(content, /username: "reactjobs"/);
     assert.match(content, /export const config: IAppConfig/);
+  });
+
+  it("keeps the AI Engineer track settings", () => {
+    const content = formatAppConfigFile({
+      ...sampleConfig,
+      ai: { candidateProfilePrompt: "frontend", aiEngineerPrompt: "llm" },
+    });
+    assert.match(content, /candidateProfilePrompt: "frontend"/);
+    assert.match(content, /aiEngineerPrompt: "llm"/);
+    assert.match(content, /ai: \{\n\s+resumePath: "assets\/apply\/Roman_Pramzin_AI-Engineer_ru.pdf"/);
+    assert.match(content, /coverLetterPath: "assets\/apply\/cover_letter_ai_ru.txt"/);
   });
 });

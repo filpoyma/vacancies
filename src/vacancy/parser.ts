@@ -211,7 +211,7 @@ export function mightBeVacancyCandidate(rawText: string): boolean {
     return true;
   }
   if (text.length >= MIN_LENGTH_FOR_AI_CANDIDATE) {
-    return /(react|typescript|javascript|node\.?js|frontend|fullstack|вакансия|разработчик|удал|remote|hiring|salary|зарплат)/i.test(
+    return /(react|typescript|javascript|node\.?js|frontend|fullstack|вакансия|разработчик|удал|remote|hiring|salary|зарплат|\bllm\b|\brag\b|langchain|langgraph|\bgenai\b)/i.test(
       text,
     );
   }
