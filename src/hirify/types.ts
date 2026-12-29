@@ -91,8 +91,8 @@ export interface IHirifyProfileConfig {
 }
 
 export interface IHirifyScheduleConfig {
-  /** HH:MM in the given time zone */
-  time: string;
+  /** HH:MM values in the given time zone; the job runs once per slot */
+  times: string[];
   timeZone: string;
 }
 

@@ -164,7 +164,7 @@ What happens to a vacancy above `minApplyScore`:
 - Telegram contact: the letter and PDF are posted to the group; you send them yourself.
 - External form or link: the link and letter are posted to the group.
 
-The job runs once a day at `schedule.time`; if the worker was off at that time, it runs after start. Each vacancy is processed once (collection `HirifyVacancy`).
+The job runs at each time in `schedule.times`; if the worker was off, it runs the latest missed slot after start. Each vacancy is processed once (collection `HirifyVacancy`).
 
 ## Scripts
 

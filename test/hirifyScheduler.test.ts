@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { getZonedClock, isHirifyRunDue } from "../src/hirify/scheduler.ts";
+import {
+  getDueHirifySlot,
+  getZonedClock,
+  isHirifyRunDue,
+} from "../src/hirify/scheduler.ts";
 
-const schedule = { time: "10:00", timeZone: "Europe/Moscow" };
+const schedule = {
+  times: ["07:00", "11:00", "18:00"],
+  timeZone: "Europe/Moscow",
+};
 
 describe("hirify scheduler", () => {
   it("reads the clock in the schedule time zone", () => {
@@ -12,24 +19,74 @@ describe("hirify scheduler", () => {
     assert.equal(clock.minutes, 10 * 60 + 30);
   });
 
-  it("is not due before the scheduled time", () => {
+  it("is not due before the first scheduled time", () => {
+    // 03:59 UTC is 06:59 in Moscow
     assert.equal(
-      isHirifyRunDue(new Date("2026-12-29T06:59:00Z"), schedule, undefined),
+      isHirifyRunDue(new Date("2026-12-29T03:59:00Z"), schedule, undefined),
       false,
     );
   });
 
-  it("is due after the scheduled time when today has no run", () => {
+  it("is due at 07:00 Moscow when that slot has no run", () => {
+    // 04:00 UTC is 07:00 in Moscow
     assert.equal(
-      isHirifyRunDue(new Date("2026-12-29T07:00:00Z"), schedule, "2026-12-28"),
+      getDueHirifySlot(new Date("2026-12-29T04:00:00Z"), schedule),
+      "2026-12-29T07:00",
+    );
+    assert.equal(
+      isHirifyRunDue(new Date("2026-12-29T04:00:00Z"), schedule, undefined),
       true,
     );
   });
 
-  it("is not due twice on the same day", () => {
+  it("is not due again for the same slot", () => {
     assert.equal(
-      isHirifyRunDue(new Date("2026-12-29T15:00:00Z"), schedule, "2026-12-29"),
+      isHirifyRunDue(
+        new Date("2026-12-29T07:30:00Z"),
+        schedule,
+        "2026-12-29T07:00",
+      ),
       false,
+    );
+  });
+
+  it("is due again at the next slot", () => {
+    // 08:00 UTC is 11:00 in Moscow
+    assert.equal(
+      getDueHirifySlot(new Date("2026-12-29T08:00:00Z"), schedule),
+      "2026-12-29T11:00",
+    );
+    assert.equal(
+      isHirifyRunDue(
+        new Date("2026-12-29T08:00:00Z"),
+        schedule,
+        "2026-12-29T07:00",
+      ),
+      true,
+    );
+  });
+
+  it("catches up only the latest missed slot", () => {
+    // 09:00 UTC is 12:00 in Moscow: 07:00 and 11:00 have passed
+    assert.equal(
+      getDueHirifySlot(new Date("2026-12-29T09:00:00Z"), schedule),
+      "2026-12-29T11:00",
+    );
+  });
+
+  it("is due at 18:00 Moscow", () => {
+    // 15:00 UTC is 18:00 in Moscow
+    assert.equal(
+      getDueHirifySlot(new Date("2026-12-29T15:00:00Z"), schedule),
+      "2026-12-29T18:00",
+    );
+    assert.equal(
+      isHirifyRunDue(
+        new Date("2026-12-29T15:00:00Z"),
+        schedule,
+        "2026-12-29T11:00",
+      ),
+      true,
     );
   });
 });

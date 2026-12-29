@@ -2,7 +2,7 @@ import mongoose, { Schema, type InferSchemaType } from "mongoose";
 
 const hirifyRunSchema = new Schema(
   {
-    /** Calendar date of the run in the schedule time zone, YYYY-MM-DD */
+    /** Scheduled slot in the schedule time zone, YYYY-MM-DDTHH:MM */
     runDate: { type: String, required: true, trim: true },
     startedAt: { type: Date, required: true },
     finishedAt: { type: Date },

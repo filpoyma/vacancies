@@ -7,7 +7,7 @@ import type { IHirifyConfig } from "../src/hirify/types.ts";
 export const hirifyConfig: IHirifyConfig = {
   enabled: true,
   dryRun: false,
-  schedule: { time: "10:00", timeZone: "Europe/Moscow" },
+  schedule: { times: ["07:00", "14:00", "18:00"], timeZone: "Europe/Moscow" },
 
   searches: [
     {

@@ -29,8 +29,18 @@ function validatePositiveInt(name: string, value: number): void {
 }
 
 export function validateHirifyConfig(config: IHirifyConfig): void {
-  if (!TIME_PATTERN.test(config.schedule.time)) {
-    fail(`schedule.time must be HH:MM, got "${config.schedule.time}"`);
+  if (config.schedule.times.length === 0) {
+    fail("schedule.times must contain at least one HH:MM value");
+  }
+  const seenTimes = new Set<string>();
+  for (const time of config.schedule.times) {
+    if (!TIME_PATTERN.test(time)) {
+      fail(`schedule.times must be HH:MM, got "${time}"`);
+    }
+    if (seenTimes.has(time)) {
+      fail(`duplicate schedule time "${time}"`);
+    }
+    seenTimes.add(time);
   }
   if (!isValidTimeZone(config.schedule.timeZone)) {
     fail(`schedule.timeZone is not a valid IANA zone: "${config.schedule.timeZone}"`);

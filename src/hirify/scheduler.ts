@@ -33,17 +33,44 @@ export function parseScheduleMinutes(time: string): number {
   return hour * 60 + minute;
 }
 
-/** True when today's scheduled time has passed and today has no finished run yet. */
+export function hirifySlotKey(date: string, time: string): string {
+  return `${date}T${time}`;
+}
+
+/**
+ * Latest scheduled slot whose time has already passed today.
+ * Earlier missed slots are skipped so a late start runs once, then waits.
+ */
+export function getDueHirifySlot(
+  now: Date,
+  schedule: { times: readonly string[]; timeZone: string },
+): string | undefined {
+  const clock = getZonedClock(now, schedule.timeZone);
+  let latestTime: string | undefined;
+  let latestMinutes = -1;
+
+  for (const time of schedule.times) {
+    const minutes = parseScheduleMinutes(time);
+    if (clock.minutes >= minutes && minutes > latestMinutes) {
+      latestTime = time;
+      latestMinutes = minutes;
+    }
+  }
+
+  if (latestTime === undefined) {
+    return undefined;
+  }
+  return hirifySlotKey(clock.date, latestTime);
+}
+
+/** True when the latest due slot has not finished yet. */
 export function isHirifyRunDue(
   now: Date,
-  schedule: { time: string; timeZone: string },
-  lastCompletedRunDate: string | undefined,
+  schedule: { times: readonly string[]; timeZone: string },
+  lastCompletedSlotKey: string | undefined,
 ): boolean {
-  const clock = getZonedClock(now, schedule.timeZone);
-  if (lastCompletedRunDate === clock.date) {
-    return false;
-  }
-  return clock.minutes >= parseScheduleMinutes(schedule.time);
+  const slotKey = getDueHirifySlot(now, schedule);
+  return slotKey !== undefined && slotKey !== lastCompletedSlotKey;
 }
 
 export interface IHirifyScheduler {

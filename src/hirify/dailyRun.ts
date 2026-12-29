@@ -1,7 +1,7 @@
 import HirifyRun from "../models/HirifyRun.ts";
 import { createLogger } from "../utils/logger.ts";
 import { runHirifyDailyJob, type IHirifyJobDeps } from "./runDailyJob.ts";
-import { getZonedClock, isHirifyRunDue } from "./scheduler.ts";
+import { getDueHirifySlot } from "./scheduler.ts";
 
 const log = createLogger("Hirify");
 
@@ -14,32 +14,34 @@ function isDuplicateKeyError(error: unknown): boolean {
   );
 }
 
-/** Runs the daily job once per calendar day in the schedule time zone. */
+/** Runs the job once per scheduled slot in the schedule time zone. */
 export async function runHirifyDailyJobIfDue(
   deps: IHirifyJobDeps,
   now: Date = new Date(),
 ): Promise<boolean> {
-  const { schedule } = deps.config;
-  const today = getZonedClock(now, schedule.timeZone).date;
+  const slotKey = getDueHirifySlot(now, deps.config.schedule);
+  if (slotKey === undefined) {
+    return false;
+  }
 
   const finished = await HirifyRun.findOne({
-    runDate: today,
+    runDate: slotKey,
     status: { $in: ["completed", "stopped"] },
   });
-  if (!isHirifyRunDue(now, schedule, finished?.runDate)) {
+  if (finished !== null) {
     return false;
   }
 
   const staleBefore = new Date(now.getTime() - 3 * 60 * 60 * 1000);
   await HirifyRun.deleteMany({
-    runDate: today,
+    runDate: slotKey,
     status: "running",
     startedAt: { $lt: staleBefore },
   });
 
   try {
     await HirifyRun.create({
-      runDate: today,
+      runDate: slotKey,
       startedAt: now,
       dryRun: deps.config.dryRun,
       status: "running",
@@ -51,11 +53,11 @@ export async function runHirifyDailyJobIfDue(
     throw error;
   }
 
-  log.info(`Daily Hirify run started for ${today}`);
+  log.info(`Hirify run started for ${slotKey}`);
   try {
     const summary = await runHirifyDailyJob(deps);
     await HirifyRun.updateOne(
-      { runDate: today },
+      { runDate: slotKey },
       {
         $set: {
           status: summary.stopReason === "Остановка приложения" ? "failed" : "completed",
@@ -69,15 +71,15 @@ export async function runHirifyDailyJobIfDue(
       },
     );
     log.info(
-      `Daily Hirify run finished: found=${summary.found} applied=${summary.applied} skipped=${summary.skipped}`,
+      `Hirify run finished: found=${summary.found} applied=${summary.applied} skipped=${summary.skipped}`,
     );
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     await HirifyRun.updateOne(
-      { runDate: today },
+      { runDate: slotKey },
       { $set: { status: "failed", finishedAt: new Date(), error: message } },
     );
-    await HirifyRun.deleteOne({ runDate: today, status: "failed" });
+    await HirifyRun.deleteOne({ runDate: slotKey, status: "failed" });
     throw error;
   }
 

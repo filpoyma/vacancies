@@ -180,7 +180,7 @@ export async function startMonitorApplication(
       (error) => hirifyLog.error("Hirify daily run failed", error),
     );
     hirifyLog.info(
-      `Hirify scheduler running: daily at ${hirifyConfig.schedule.time} ${hirifyConfig.schedule.timeZone}, dryRun=${hirifyConfig.dryRun}`,
+      `Hirify scheduler running: ${hirifyConfig.schedule.times.join(", ")} ${hirifyConfig.schedule.timeZone}, dryRun=${hirifyConfig.dryRun}`,
     );
   }
 
