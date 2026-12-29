@@ -164,6 +164,8 @@ What happens to a vacancy above `minApplyScore`:
 - Telegram contact: the letter and PDF are posted to the group; you send them yourself.
 - External form or link: the link and letter are posted to the group.
 
+Hirify messages go to the group topic named in `topicTitle` (looked up at startup, case-insensitive). Without it, or if the topic is not found, they go to the main chat.
+
 The job runs at each time in `schedule.times`; if the worker was off, it runs the latest missed slot after start. Each vacancy is processed once (collection `HirifyVacancy`).
 
 ## Scripts

@@ -46,6 +46,7 @@ export interface IHirifyNotifier {
 export function createTelegramHirifyNotifier(
   client: TelegramClient,
   target: EntityLike,
+  topicId?: number,
 ): IHirifyNotifier {
   return {
     async send(html, resumePath) {
@@ -53,12 +54,14 @@ export function createTelegramHirifyNotifier(
         message: html,
         parseMode: "html",
         linkPreview: false,
+        topMsgId: topicId,
       });
       if (resumePath !== undefined) {
         await client.sendMessage(target, {
           file: resumePath,
           forceDocument: true,
           message: basename(resumePath),
+          topMsgId: topicId,
         });
       }
     },

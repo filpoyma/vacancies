@@ -9,6 +9,7 @@ import {
   disconnectTelegramClient,
 } from "../telegram/client.ts";
 import { startCollector } from "../telegram/collector.ts";
+import { resolveForumTopicId } from "../telegram/forumTopics.ts";
 import type { Unsubscribe } from "teleproto/client/updates/composer";
 import { loadApplyAssets } from "../apply/loadApplyAssets.ts";
 import { startApplyConfirmListener } from "../apply/startConfirmListener.ts";
@@ -160,6 +161,14 @@ export async function startMonitorApplication(
     hirifyLog.warn("Hirify daily job skipped: OPENROUTER_API_KEY is required for scoring");
   } else {
     validateHirifyConfig(hirifyConfig);
+    const hirifyTopicId =
+      hirifyConfig.topicTitle === undefined
+        ? undefined
+        : await resolveForumTopicId(
+            telegramClient,
+            notificationTargetId,
+            hirifyConfig.topicTitle,
+          );
     const hirifyDeps = {
       config: hirifyConfig,
       client: createHirifyClient(env.hirify.apiKey),
@@ -167,7 +176,11 @@ export async function startMonitorApplication(
       gmail: env.gmail,
       applySend: env.applySend,
       assets: await loadHirifyProfileAssets(hirifyConfig.profiles),
-      notifier: createTelegramHirifyNotifier(telegramClient, notificationTargetId),
+      notifier: createTelegramHirifyNotifier(
+        telegramClient,
+        notificationTargetId,
+        hirifyTopicId,
+      ),
       isActive: () => acceptingMessages && !shutdownController.isShuttingDown(),
     };
     hirifyScheduler = startHirifyScheduler(

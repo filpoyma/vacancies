@@ -113,6 +113,8 @@ export interface IHirifyConfig {
   enabled: boolean;
   /** Score and report only; nothing is sent, revealed or applied */
   dryRun: boolean;
+  /** Topic in the notification group for Hirify messages; main chat when omitted or not found */
+  topicTitle?: string;
   schedule: IHirifyScheduleConfig;
   searches: IHirifySearchConfig[];
   profiles: IHirifyProfileConfig[];
