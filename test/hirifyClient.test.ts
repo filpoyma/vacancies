@@ -72,6 +72,50 @@ describe("hirify client parsing", () => {
     assert.equal(parseRevealResult({}).kind, "unknown");
   });
 
+  it("reads email from Hirify contacts and prefers it over other channels", () => {
+    const emailOnly = parseRevealResult({
+      vacancy_id: 1,
+      contacts: [{ type: "email", value: "HR@Example.com", short_code: "abc" }],
+    });
+    assert.equal(emailOnly.kind, "email");
+    assert.equal(emailOnly.value, "hr@example.com");
+
+    const mixed = parseRevealResult({
+      contacts: [
+        { type: "telegram", value: "recruiter_name" },
+        { type: "url", value: "https://example.com/apply" },
+        { type: "email", value: "jobs@company.com" },
+      ],
+    });
+    assert.equal(mixed.kind, "email");
+    assert.equal(mixed.value, "jobs@company.com");
+  });
+
+  it("reads telegram and url contacts from the Hirify contacts array", () => {
+    assert.deepEqual(
+      parseRevealResult({
+        contacts: [{ type: "telegram", value: "recruiter_name" }],
+      }),
+      {
+        kind: "telegram",
+        value: "recruiter_name",
+        raw: { contacts: [{ type: "telegram", value: "recruiter_name" }] },
+      },
+    );
+    assert.equal(
+      parseRevealResult({
+        contacts: [{ type: "url", value: "https://example.com/apply" }],
+      }).kind,
+      "link",
+    );
+    assert.equal(
+      parseRevealResult({
+        contacts: [{ type: "url", value: "mailto:jobs@company.com" }],
+      }).kind,
+      "email",
+    );
+  });
+
   it("reads remaining quotas from account status", () => {
     const status = parseAccountStatus({
       quota: {

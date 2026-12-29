@@ -239,8 +239,10 @@ export function parseVacancyDetail(raw: unknown): IHirifyVacancyDetail {
   };
 }
 
+const EMAIL_VALUE_PATTERN = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
+
 function detectRevealKind(value: string): THirifyRevealKind {
-  if (value.includes("@") && !value.startsWith("http") && !value.startsWith("@")) {
+  if (extractEmailAddress(value) !== undefined) {
     return "email";
   }
   if (
@@ -256,8 +258,93 @@ function detectRevealKind(value: string): THirifyRevealKind {
   return "unknown";
 }
 
+function extractEmailAddress(value: string): string | undefined {
+  const withoutMailto = value.replace(/^mailto:/i, "").split("?")[0] ?? value;
+  const match = withoutMailto.match(EMAIL_VALUE_PATTERN);
+  return match === null ? undefined : match[0].toLowerCase();
+}
+
+function contactKindFromType(type: string | undefined): THirifyRevealKind | undefined {
+  if (type === undefined) {
+    return undefined;
+  }
+  const normalized = type.trim().toLowerCase();
+  if (normalized === "email" || normalized === "mail") {
+    return "email";
+  }
+  if (normalized === "telegram" || normalized === "dm") {
+    return "telegram";
+  }
+  if (
+    normalized === "url" ||
+    normalized === "link" ||
+    normalized === "linkedin" ||
+    normalized === "linkedin_url" ||
+    normalized === "application_url"
+  ) {
+    return "link";
+  }
+  return undefined;
+}
+
+function parseRevealContacts(
+  rawContacts: unknown,
+  record: Record<string, unknown>,
+): IHirifyRevealResult | undefined {
+  if (!Array.isArray(rawContacts) || rawContacts.length === 0) {
+    return undefined;
+  }
+
+  const parsed: Array<{ kind: THirifyRevealKind; value: string }> = [];
+  for (const item of rawContacts) {
+    const contact = asRecord(item);
+    if (contact === undefined) {
+      continue;
+    }
+    const value =
+      firstString(contact, ["value", "email", "mail", "telegram", "url", "link"]) ??
+      undefined;
+    if (value === undefined) {
+      continue;
+    }
+
+    const email = extractEmailAddress(value);
+    const typedKind = contactKindFromType(asString(contact.type));
+    if (typedKind === "email" || email !== undefined) {
+      parsed.push({ kind: "email", value: email ?? value.toLowerCase() });
+      continue;
+    }
+    parsed.push({
+      kind: typedKind ?? detectRevealKind(value),
+      value,
+    });
+  }
+
+  const emailContact = parsed.find((item) => item.kind === "email");
+  if (emailContact !== undefined) {
+    return { kind: "email", value: emailContact.value, raw: record };
+  }
+  const telegramContact = parsed.find((item) => item.kind === "telegram");
+  if (telegramContact !== undefined) {
+    return { kind: "telegram", value: telegramContact.value, raw: record };
+  }
+  const linkContact = parsed.find((item) => item.kind === "link");
+  if (linkContact !== undefined) {
+    return { kind: "link", value: linkContact.value, raw: record };
+  }
+  if (parsed[0] !== undefined) {
+    return { kind: parsed[0].kind, value: parsed[0].value, raw: record };
+  }
+  return undefined;
+}
+
 export function parseRevealResult(raw: unknown): IHirifyRevealResult {
   const record = asRecord(raw) ?? {};
+  const fromContacts = parseRevealContacts(record.contacts, record);
+  if (fromContacts !== undefined) {
+    return fromContacts;
+  }
+
   const nested =
     asRecord(record.contact) ??
     asRecord(record.destination) ??
@@ -266,7 +353,11 @@ export function parseRevealResult(raw: unknown): IHirifyRevealResult {
 
   const email = firstString(nested, ["email", "mail"]);
   if (email !== undefined) {
-    return { kind: "email", value: email.toLowerCase(), raw: record };
+    return {
+      kind: "email",
+      value: extractEmailAddress(email) ?? email.toLowerCase(),
+      raw: record,
+    };
   }
 
   const telegram = firstString(nested, [
@@ -286,12 +377,21 @@ export function parseRevealResult(raw: unknown): IHirifyRevealResult {
     "href",
   ]);
   if (link !== undefined) {
+    const emailFromLink = extractEmailAddress(link);
+    if (emailFromLink !== undefined) {
+      return { kind: "email", value: emailFromLink, raw: record };
+    }
     return { kind: "link", value: link, raw: record };
   }
 
   const value = firstString(nested, ["value", "contact", "address", "destination"]);
   if (value !== undefined) {
-    return { kind: detectRevealKind(value), value, raw: record };
+    const kind = detectRevealKind(value);
+    return {
+      kind,
+      value: kind === "email" ? (extractEmailAddress(value) ?? value.toLowerCase()) : value,
+      raw: record,
+    };
   }
 
   return { kind: "unknown", raw: record };
