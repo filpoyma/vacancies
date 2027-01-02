@@ -57,6 +57,7 @@ describe("formatAppConfigFile", () => {
     assert.match(content, /name: "React Jobs"/);
     assert.match(content, /username: "reactjobs"/);
     assert.match(content, /export const config: IAppConfig/);
+    assert.match(content, /\};\n$/);
   });
 
   it("keeps the AI Engineer track settings", () => {

@@ -100,8 +100,7 @@ function formatApplyBlock(config: IAppConfig): string {
 ${profiles}
     },
     coverLetterPath: ${quoteString(apply.coverLetterPath)},
-  },
-`;
+  }`;
 }
 
 export function formatAppConfigFile(config: IAppConfig): string {
