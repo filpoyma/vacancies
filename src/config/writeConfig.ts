@@ -141,7 +141,8 @@ ${formatAiBlock(config)}
     target: ${quoteString(config.notifications.target)},
     targetTitle: ${quoteString(config.notifications.targetTitle)},
   },
-${formatApplyBlock(config)};
+${formatApplyBlock(config)},
+};
 `;
 }
 
