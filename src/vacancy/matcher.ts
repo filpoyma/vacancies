@@ -1,5 +1,5 @@
 import type { IFiltersConfig } from "../config/types.ts";
-import { textContainsKeyword } from "./keywordMatch.ts";
+import { textContainsKeyword, textMentionsJunior } from "./keywordMatch.ts";
 import { normalizeSkill, normalizeText } from "./normalizer.ts";
 import { findRoleMatch } from "./roleMatch.ts";
 import type { IMatchResult, IParsedVacancy, IVacancyMatcher } from "./types.ts";
@@ -97,6 +97,10 @@ export class RuleBasedMatcher implements IVacancyMatcher {
   }
 
   async match(vacancy: IParsedVacancy): Promise<IMatchResult> {
+    if (textMentionsJunior(vacancy.title, vacancy.description)) {
+      return { score: 0, isRelevant: false, reasons: ["junior"] };
+    }
+
     const aiEngineerMatch = this.matchAiEngineer(vacancy);
     if (aiEngineerMatch !== undefined) {
       return aiEngineerMatch;

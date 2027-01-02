@@ -31,6 +31,14 @@ export function textContainsKeyword(
   return normalizedHaystack.includes(term);
 }
 
+const JUNIOR_PATTERN =
+  /(?<![\p{L}\p{N}_])(?:junior|джуниор(?:а|у|ом|е|ы|ов)?|джун(?:а|у|ом|е|ы|ов)?)(?![\p{L}\p{N}_])/iu;
+
+/** True when the vacancy text names a junior grade. */
+export function textMentionsJunior(...parts: Array<string | undefined>): boolean {
+  return parts.some((part) => part !== undefined && JUNIOR_PATTERN.test(part));
+}
+
 /**
  * Skill search term in normalized vacancy text (same Java/JavaScript rules as keywords).
  */

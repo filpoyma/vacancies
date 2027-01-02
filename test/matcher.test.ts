@@ -103,6 +103,16 @@ describe("RuleBasedMatcher", () => {
     assert.ok(!result.reasons.some((reason) => reason.includes("office only")));
   });
 
+  it("rejects a junior vacancy even when the stack matches", async () => {
+    const matcher = new RuleBasedMatcher(filters);
+    const result = await matcher.match({
+      ...vacancy,
+      title: "Junior React Developer",
+    });
+    assert.equal(result.isRelevant, false);
+    assert.ok(result.reasons.includes("junior"));
+  });
+
   it("uses minMatchScore from config, not hardcoded value", async () => {
     const strictFilters: IFiltersConfig = {
       ...filters,

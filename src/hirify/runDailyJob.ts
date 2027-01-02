@@ -9,6 +9,7 @@ import HirifyVacancy, {
   type THirifyApplyChannel,
   type THirifyVacancyStatus,
 } from "../models/HirifyVacancy.ts";
+import { textMentionsJunior } from "../vacancy/keywordMatch.ts";
 import { createLogger, type TAppLogger } from "../utils/logger.ts";
 import { HirifyApiError, type IHirifyClient } from "./client.ts";
 import {
@@ -488,6 +489,25 @@ export async function runHirifyDailyJob(
         }
       }
 
+      if (textMentionsJunior(card.title, card.grades.join(" "))) {
+        await HirifyVacancy.updateOne(
+          { vacancyId: card.vacancyId },
+          {
+            $set: {
+              vacancyId: card.vacancyId,
+              slug: card.slug,
+              title: card.title,
+              status: "skipped",
+              searchNames: searches,
+              reasons: ["junior"],
+            },
+          },
+          { upsert: true },
+        );
+        summary.skipped += 1;
+        continue;
+      }
+
       if (card.hasApplied || card.inTracker || appliedSlugs.has(card.slug)) {
         await HirifyVacancy.updateOne(
           { vacancyId: card.vacancyId },
@@ -515,6 +535,27 @@ export async function runHirifyDailyJob(
       summary.processed += 1;
 
       const vacancy = await deps.client.readVacancy(card.vacancyId);
+
+      if (textMentionsJunior(vacancy.title, vacancy.description, vacancy.grades.join(" "))) {
+        await HirifyVacancy.updateOne(
+          { vacancyId: card.vacancyId },
+          {
+            $set: {
+              vacancyId: card.vacancyId,
+              slug: card.slug,
+              title: vacancy.title,
+              company: vacancy.company,
+              url: vacancy.url,
+              status: "skipped",
+              searchNames: searches,
+              reasons: ["junior"],
+            },
+          },
+          { upsert: true },
+        );
+        summary.skipped += 1;
+        continue;
+      }
 
       let score;
       try {

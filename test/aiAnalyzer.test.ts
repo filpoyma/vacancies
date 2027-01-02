@@ -54,6 +54,23 @@ describe("mapAiResponseToAnalysis", () => {
     assert.equal(result.match.isRelevant, true);
     assert.equal(result.usedAi, true);
   });
+
+  it("rejects a vacancy that mentions junior even if the model marks it relevant", () => {
+    const result = mapAiResponseToAnalysis(
+      "Junior React Developer. Remote React, TypeScript, Node.js.",
+      {
+        isVacancy: true,
+        title: "React Developer",
+        description: "Remote React role",
+        score: 90,
+        isRelevant: true,
+        reasons: ["Strong React match"],
+      },
+      60,
+    );
+    assert.equal(result.match.isRelevant, false);
+    assert.equal(result.match.reasons[0], "junior");
+  });
 });
 
 describe("createVacancyAnalyzer", () => {

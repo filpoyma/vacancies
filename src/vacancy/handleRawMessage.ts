@@ -20,6 +20,7 @@ import { sendVacancyNotification } from "../notifications/telegram.ts";
 import type { IRawTelegramMessage } from "../telegram/types.ts";
 import { createLogger, type TAppLogger } from "../utils/logger.ts";
 import { upsertVacancy } from "./deduplicator.ts";
+import { textMentionsJunior } from "./keywordMatch.ts";
 import { mightBeVacancyCandidate } from "./parser.ts";
 import type { IVacancyAnalyzer } from "./types.ts";
 
@@ -92,6 +93,9 @@ export async function handleRawMessage(
   }
 
   if (!isNew || !matchResult.isRelevant) {
+    if (isNew && textMentionsJunior(rawMessage.rawText, parsed.title, parsed.description)) {
+      log.info("Skipped: junior");
+    }
     return;
   }
 

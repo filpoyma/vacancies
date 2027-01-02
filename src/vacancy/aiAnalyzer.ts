@@ -1,6 +1,7 @@
 import type { IAiConfig, IFiltersConfig } from "../config/types.ts";
 import type { IOpenRouterEnv } from "../config/env.ts";
 import type { TAppLogger } from "../utils/logger.ts";
+import { textMentionsJunior } from "./keywordMatch.ts";
 import { isAiEngineerTitle, RuleBasedMatcher } from "./matcher.ts";
 import { parseVacancy } from "./parser.ts";
 import { normalizeSkills } from "./normalizer.ts";
@@ -146,6 +147,13 @@ export function mapAiResponseToAnalysis(
     isRelevant: parsed.isVacancy ? isRelevant : false,
     reasons,
   };
+  if (
+    match.isRelevant &&
+    textMentionsJunior(rawText, title, description)
+  ) {
+    match.isRelevant = false;
+    match.reasons = ["junior", ...reasons];
+  }
   if (aiEngineerEnabled && match.isRelevant) {
     const isAiEngineer =
       typeof raw.isAiEngineer === "boolean"
@@ -196,6 +204,7 @@ Rules:
 - Fullstack/React frontend with secondary Python/Go/Node backend is often a good fit.
 - Parse RU/EN titles, salaries (от/до, ₽, $, €), remote/удалённо.
 - If the message is chat, ads, or not a job post, set isVacancy false and score 0.
+- If the vacancy is junior (the word junior, джуниор or джун appears, including junior/middle), set isRelevant false and score 0.
 
 Respond with a single JSON object only (no markdown), shape:
 {

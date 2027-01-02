@@ -110,7 +110,7 @@ Expected logs (scopes):
 - `[Notification] Using notification group ...` or group created
 - `[App] Collector is running`
 
-When a new relevant vacancy arrives: parser → matcher → MongoDB → notification to **«Сохраненные вакансии»** (only for **new** + **above threshold** vacancies).
+When a new relevant vacancy arrives: parser → matcher → MongoDB → notification to **«Сохраненные вакансии»** (only for **new** + **above threshold** vacancies). Vacancies that mention junior, джуниор or джун are skipped, including a junior/middle range. The same junior check applies to Hirify after the card is read.
 
 If the post contains a Telegram `@contact` or email and `apply.enabled` is true, the worker picks Frontend vs Fullstack from the vacancy text.
 
